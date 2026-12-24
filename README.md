@@ -50,14 +50,18 @@ erDiagram
 
 ## Quick Start
 
-### 1. Open and Refresh in Power BI Desktop (No MySQL Required)
+### 1. Preview the Interactive HTML Dashboard (No Setup Required)
+
+Open [home-energy-profiler.html](home-energy-profiler.html) directly in any browser (or serve it via GitHub Pages) to explore all 5 interactive Harbour views (`Overview`, `Equipment`, `Diagnostics`, `Appliance detail`, and `Metric guide`) with live Household (`GH01`–`GH03`) and Date range slicers matching the Power BI model to the pesewa.
+
+### 2. Open and Refresh in Power BI Desktop (No MySQL Required)
 
 1. Open [home_energy_profiler.pbip](home_energy_profiler.pbip) in Power BI Desktop (Developer Mode / PBIP enabled).
 2. If you cloned the repository into a different path, open **Transform data → Edit parameters** and set `SnapshotFolder` to your local `snapshot` folder path (keeping `DataSourceMode = "CSV"`).
 3. Click **Refresh** to load all 14 tables directly from [snapshot/](snapshot/).
 4. To connect to your live MySQL `home_energy` database instead, set `DataSourceMode = "MySQL"` (plus `MySqlServer` and `MySqlDatabase`).
 
-### 2. Run the Python + MySQL Pipeline (Optional)
+### 3. Run the Python + MySQL Pipeline (Optional)
 
 Requires Python 3.10+ and a running MySQL server.
 
@@ -74,7 +78,7 @@ Then run [analysis.sql](analysis.sql) or [Stage3/stage3.sql](Stage3/stage3.sql) 
 python Stage3/crosscheck.py
 ```
 
-### 3. Verify Data & Run Automated Tests (No MySQL Required)
+### 4. Verify Data & Run Automated Tests (No MySQL Required)
 
 ```powershell
 python verify_data.py
@@ -88,6 +92,7 @@ python Stage3/analyse.py --out analysis_check
 
 | Path | Purpose |
 |---|---|
+| [home-energy-profiler.html](home-energy-profiler.html) | Self-contained interactive HTML mirror of the Harbour Power BI dashboard (zero external dependencies) |
 | [home_energy_profiler.pbip](home_energy_profiler.pbip) | Power BI Project entry point |
 | [home_energy_profiler.SemanticModel/](home_energy_profiler.SemanticModel/) | TMDL Star Schema (14 tables, 76 measures, 9 relationships, M parameters) |
 | [home_energy_profiler.Report/](home_energy_profiler.Report/) | PBIR report (6 pages, 12 Vega v5 Deneb visuals, bookmarks, drillthrough) |
