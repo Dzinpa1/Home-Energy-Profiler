@@ -1,0 +1,23 @@
+table 'Daily view'
+	lineageTag: 5a729f62-50eb-5ce8-9500-4b3ef58fa9b3
+
+	column Metric
+		dataType: string
+		lineageTag: 3f2063d4-7ac2-5055-98fb-1197460985e0
+		summarizeBy: none
+		sourceColumn: [Metric]
+		sortByColumn: Ordinal
+
+	column Ordinal
+		dataType: int64
+		isHidden
+		lineageTag: fc8c11d5-2f40-5378-abb7-e9da9ec384c9
+		summarizeBy: none
+		sourceColumn: [Ordinal]
+
+	partition 'Daily view' = calculated
+		mode: import
+		source = DATATABLE ( "Metric", STRING, "Ordinal", INTEGER, { { "Bill", 0 }, { "Energy", 1 }, { "Peak", 2 } } )
+
+	annotation PBI_ResultType = Table
+

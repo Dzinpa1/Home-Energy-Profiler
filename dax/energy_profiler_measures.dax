@@ -1,0 +1,602 @@
+// Home Energy Profiler — Semantic Model DAX Measures
+// Synchronized with home_energy_profiler.SemanticModel/definition/tables/_Measures.tmdl
+
+// ==================== 01 Household & Billing ====================
+
+Household Bill GHS =
+SUM ( FactMonthlyBills[estimated_total_ghs] )
+
+January Baseline Bill GHS =
+CALCULATE (
+    SUM ( FactMonthlyBills[january_rates_total_ghs] ),
+    REMOVEFILTERS ( DimDate[Date] ),
+    TREATAS ( VALUES ( DimDate[MonthStart] ), FactMonthlyBills[month_start] )
+)
+
+Tariff Impact GHS =
+CALCULATE (
+    SUM ( FactMonthlyBills[rate_change_ghs] ),
+    REMOVEFILTERS ( DimDate[Date] ),
+    TREATAS ( VALUES ( DimDate[MonthStart] ), FactMonthlyBills[month_start] )
+)
+
+Tariff Impact % =
+DIVIDE ( [Tariff Impact GHS], [January Baseline Bill GHS] )
+
+Allocated Energy Cost GHS =
+SUM ( FactSensorReadings[allocated_energy_ghs] )
+
+Total Cost GHS =
+IF (
+    ISFILTERED ( DimAppliance[appliance] ) || ISFILTERED ( FactSensorReadings[usage_state] ),
+    [Allocated Energy Cost GHS],
+    VAR DaysInSelectedMonths =
+        CALCULATE ( COUNTROWS ( DimDate ), ALLEXCEPT ( DimDate, DimDate[MonthStart] ) )
+    VAR SelectedDays =
+        COUNTROWS ( VALUES ( DimDate[Date] ) )
+    RETURN
+        IF (
+            SelectedDays = DaysInSelectedMonths && NOT ISBLANK ( [Household Bill GHS] ),
+            [Household Bill GHS],
+            [Allocated Energy Cost GHS]
+        )
+)
+
+Standby Cost GHS =
+SUMX (
+    FILTER (
+        FactSensorReadings,
+        FactSensorReadings[standby_kwh] > 0 && FactSensorReadings[kwh_used] > 0
+    ),
+    DIVIDE ( FactSensorReadings[standby_kwh], FactSensorReadings[kwh_used] )
+        * FactSensorReadings[allocated_energy_ghs]
+)
+
+Standby amount =
+IF ( [Reading Count] > 0, COALESCE ( [Standby Cost GHS], 0 ) )
+
+Standby bill share =
+DIVIDE ( [Standby amount], [Total Cost GHS] )
+
+Mean daily bill =
+DIVIDE ( [Total Cost GHS], DISTINCTCOUNT ( DimDate[Date] ) )
+
+// ==================== 02 Appliance & Energy ====================
+
+Household kWh =
+SUM ( FactMeterReadings[meter_kwh] )
+
+Monitored kWh =
+SUM ( FactSensorReadings[kwh_used] )
+
+Unmonitored kWh =
+SUM ( FactMeterReadings[other_kwh] )
+
+Monitored Coverage % =
+DIVIDE ( [Household kWh] - [Unmonitored kWh], [Household kWh] )
+
+Total kWh =
+IF (
+    ISFILTERED ( DimAppliance[appliance] ) || ISFILTERED ( FactSensorReadings[usage_state] ),
+    [Monitored kWh],
+    [Household kWh]
+)
+
+Standby kWh =
+SUM ( FactSensorReadings[standby_kwh] )
+
+Appliance Share of Meter % =
+DIVIDE (
+    [Monitored kWh],
+    CALCULATE ( [Household kWh], REMOVEFILTERS ( DimAppliance ), REMOVEFILTERS ( FactSensorReadings[usage_state] ) )
+)
+
+// ==================== 03 Demand & Quality ====================
+
+Peak Demand kW =
+IF (
+    ISFILTERED ( DimAppliance[appliance] ) || ISFILTERED ( FactSensorReadings[usage_state] ),
+    DIVIDE ( [Peak Watts], 1000 ),
+    MAX ( FactMeterReadings[demand_kw] )
+)
+
+Peak Watts =
+CALCULATE (
+    MAX ( FactSensorReadings[watts] ),
+    FactSensorReadings[is_valid_reading] = 1
+)
+
+Avg Active Watts =
+CALCULATE (
+    AVERAGE ( FactSensorReadings[watts] ),
+    FactSensorReadings[active_minutes] > 0,
+    FactSensorReadings[is_valid_reading] = 1
+)
+
+Mean valid watts =
+CALCULATE (
+    AVERAGE ( FactSensorReadings[watts] ),
+    KEEPFILTERS ( FactSensorReadings[is_valid_reading] = 1 )
+)
+
+High Load Threshold Watts =
+1000
+
+High Load Events =
+VAR Threshold = [High Load Threshold Watts]
+RETURN
+    CALCULATE (
+        COUNTROWS ( FactSensorReadings ),
+        KEEPFILTERS ( FactSensorReadings[watts] >= Threshold ),
+        FactSensorReadings[is_valid_reading] = 1
+    ) + 0
+
+Outage Hours =
+DIVIDE ( SUM ( FactMeterReadings[outage_minutes] ), 60 )
+
+Outage Intervals =
+CALCULATE (
+    COUNTROWS ( FactSensorReadings ),
+    KEEPFILTERS ( FactSensorReadings[usage_state] = "Supply interrupted" )
+) + 0
+
+Reading Count =
+COUNTROWS ( FactSensorReadings )
+
+Sensor Error Count =
+CALCULATE (
+    COUNTROWS ( FactSensorReadings ),
+    FactSensorReadings[is_valid_reading] = 0
+) + 0
+
+Data Validity % =
+VAR AllReadings =
+    CALCULATE (
+        COUNTROWS ( FactSensorReadings ),
+        REMOVEFILTERS ( FactSensorReadings[usage_state] )
+    )
+VAR ValidReadings =
+    CALCULATE (
+        COUNTROWS ( FactSensorReadings ),
+        FactSensorReadings[is_valid_reading] = 1,
+        REMOVEFILTERS ( FactSensorReadings[usage_state] )
+    )
+RETURN
+    DIVIDE ( ValidReadings, AllReadings )
+
+// ==================== 04 Report Visuals & Insights ====================
+
+Monthly metric =
+SWITCH (
+    SELECTEDVALUE ( 'Daily view'[Metric], "Bill" ),
+    "Energy", [Total kWh],
+    "Peak", [Peak Demand kW],
+    [Total Cost GHS]
+)
+
+Monthly average =
+AVERAGEX (
+    VALUES ( DimDate[MonthStart] ),
+    [Monthly metric]
+)
+
+Daily unit =
+SWITCH (
+    SELECTEDVALUE ( 'Daily view'[Metric], "Bill" ),
+    "Energy", "kWh",
+    "Peak", "kW",
+    "GHS"
+)
+
+Daily heading =
+SWITCH (
+    [Daily unit],
+    "kW", "Monthly peak 15-min demand  ·  kW",
+    "kWh", "Monthly electricity consumption  ·  kWh",
+    "Monthly electricity bill  ·  GHS"
+)
+
+Day context =
+VAR V = [Monthly average]
+RETURN
+    IF (
+        ISBLANK ( V ),
+        "No data in selection",
+        IF (
+            [Daily unit] = "kW",
+            "Monthly mean peak   " & FORMAT ( V, "0.00" ) & " kW    /    Highest 15-min demand per month",
+            "Monthly average   " & FORMAT ( V, "#,##0.00" ) & " " & [Daily unit] & "    /    2025 PURC schedule"
+        )
+    )
+
+Daily key =
+VAR M = DISTINCTCOUNT ( DimDate[MonthStart] )
+VAR H = DISTINCTCOUNT ( DimHousehold[home_id] )
+RETURN
+    FORMAT ( M, "0" ) & IF ( M = 1, " month", " months" )
+        & "    /    "
+        & FORMAT ( H, "0" ) & IF ( H = 1, " home", " homes" )
+
+Full days caption =
+VAR N = DISTINCTCOUNT ( DimDate[Date] )
+RETURN
+    FORMAT ( N, "#,##0" ) & IF ( N = 1, " day", " days" )
+
+Cost badge =
+VAR H = DISTINCTCOUNT ( DimHousehold[home_id] )
+VAR A = DISTINCTCOUNT ( FactSensorReadings[appliance] )
+RETURN
+    IF (
+        ISFILTERED ( DimAppliance[appliance] ),
+        FORMAT ( A, "0" ) & IF ( A = 1, " appliance", " appliances" ),
+        FORMAT ( H, "0" ) & IF ( H = 1, " home", " homes" ) & " · " & FORMAT ( A, "0" ) & " types"
+    )
+
+Cost note =
+IF (
+    ISFILTERED ( DimAppliance[appliance] ) || ISFILTERED ( FactSensorReadings[usage_state] ),
+    "Allocated appliance energy charge (excludes levies & fixed fee).",
+    "2025 PURC tiered rates, 5% levies & GHS 10.73/mo service fee."
+)
+
+Standby badge =
+FORMAT ( [Standby bill share] + 0, "0.0%" ) & " of bill"
+
+Tariff badge =
+FORMAT ( [Tariff Impact %] + 0, "+0.0%;-0.0%;0.0%" ) & " vs Jan"
+
+Tariff context =
+VAR JanBase = [January Baseline Bill GHS]
+RETURN
+    IF (
+        JanBase > 0,
+        "vs GHS " & FORMAT ( JanBase, "#,##0.00" ) & " at Jan rates",
+        "PURC May, Jul & Oct rate updates"
+    )
+
+Energy caption =
+IF (
+    ISFILTERED ( DimAppliance[appliance] ),
+    "Monitored kWh by hour of day",
+    "Whole-home kWh by hour · " & FORMAT ( [Monitored Coverage %], "0.0%" ) & " monitored"
+)
+
+Overview insight =
+VAR T = TOPN ( 1, VALUES ( DimAppliance[appliance] ), [Allocated Energy Cost GHS], DESC, DimAppliance[appliance], ASC )
+VAR A = CONCATENATEX ( T, DimAppliance[appliance], "" )
+VAR TopShare = DIVIDE ( MAXX ( T, [Allocated Energy Cost GHS] ), [Allocated Energy Cost GHS] )
+RETURN
+    IF (
+        [Total Cost GHS] > 0,
+        A
+            & IF ( HASONEVALUE ( DimAppliance[appliance] ), "", " led monitored spend (" & FORMAT ( TopShare, "0.0%" ) & ")" )
+            & ". PURC rate hikes added GHS " & FORMAT ( [Tariff Impact GHS] + 0, "#,##0.00" ) & " vs Jan rates.",
+        "No electricity cost in this selection."
+    )
+
+Device insight =
+VAR A = SELECTEDVALUE ( DimAppliance[appliance], "Selected appliances" )
+VAR Share = [Appliance Share of Meter %]
+RETURN
+    A & " used " & FORMAT ( [Monitored kWh] + 0, "#,##0.00" ) & " kWh ("
+        & FORMAT ( Share + 0, "0.0%" ) & " of household meter) · Peak "
+        & FORMAT ( [Peak Watts] + 0, "#,##0" ) & " W."
+
+Quality insight =
+FORMAT ( [Data Validity %] + 0, "0.0%" ) & " valid readings · "
+    & FORMAT ( [Outage Hours] + 0, "#,##0.0" ) & " outage hrs · "
+    & FORMAT ( [High Load Events] + 0, "#,##0" ) & " high-load intervals (>=1,000 W)."
+
+Standby insight =
+VAR TopDevice = TOPN ( 1, VALUES ( DimAppliance[appliance] ), [Standby amount], DESC, DimAppliance[appliance], ASC )
+VAR DeviceName = CONCATENATEX ( TopDevice, DimAppliance[appliance], "" )
+VAR Charge = MAXX ( TopDevice, [Standby amount] )
+RETURN
+    IF (
+        Charge > 0,
+        DeviceName & " accounted for GHS " & FORMAT ( Charge, "#,##0.00" ) & " (" & FORMAT ( [Standby kWh], "#,##0.0" ) & " kWh standby).",
+        "No modelled standby charges in this selection."
+    )
+
+Standby leader =
+VAR TopDevice = TOPN ( 1, VALUES ( DimAppliance[appliance] ), [Standby amount], DESC, DimAppliance[appliance], ASC )
+VAR DeviceName = CONCATENATEX ( TopDevice, DimAppliance[appliance], "" )
+VAR Charge = MAXX ( TopDevice, [Standby amount] )
+RETURN
+    IF (
+        Charge > 0,
+        DeviceName & " made up " & FORMAT ( DIVIDE ( Charge, [Standby amount] ), "0.0%" ) & " of standby energy cost.",
+        "No modelled standby use in this selection."
+    )
+
+Last refresh =
+VAR Stamp = MAX ( 'Refresh log'[Timestamp] )
+RETURN
+    IF ( ISBLANK ( Stamp ), "Awaiting refresh", FORMAT ( Stamp, "dd MMM, HH:mm" ) )
+
+Inspection title =
+COALESCE (
+    SELECTEDVALUE ( DimAppliance[appliance] ),
+    SELECTEDVALUE ( FactSensorReadings[usage_state] ),
+    "Selected readings"
+)
+
+Reading colour =
+VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
+VAR S = SELECTEDVALUE ( FactSensorReadings[usage_state] )
+RETURN
+    IF (
+        ValidFlag = 0,
+        "#AD344B",
+        SWITCH (
+            S,
+            "Supply interrupted", "#AD344B",
+            "Standby", "#925500",
+            "Compressor idle", "#176BBB",
+            "Operating", "#027967",
+            "#52687D"
+        )
+    )
+
+Reading fill =
+VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
+VAR S = SELECTEDVALUE ( FactSensorReadings[usage_state] )
+RETURN
+    IF (
+        ValidFlag = 0,
+        "#FCE7EE",
+        SWITCH (
+            S,
+            "Supply interrupted", "#FCE7EE",
+            "Standby", "#FFF3CF",
+            "Compressor idle", "#E4F2FF",
+            "Operating", "#E0F7F1",
+            "#EDF3F9"
+        )
+    )
+
+Status badge =
+VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
+VAR S = IF ( ValidFlag = 0, "Sensor Error", SELECTEDVALUE ( FactSensorReadings[usage_state] ) )
+VAR F = SUBSTITUTE ( [Reading colour], "#", "%23" )
+VAR B = SUBSTITUTE ( [Reading fill], "#", "%23" )
+RETURN
+    IF (
+        NOT ISBLANK ( S ),
+        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='152' height='24' viewBox='0 0 152 24'><rect x='0' y='0' width='150' height='24' rx='12' fill='" & B & "'/><circle cx='12' cy='12' r='3' fill='" & F & "'/><text x='22' y='17' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & F & "'>" & S & "</text></svg>"
+    )
+
+Log match =
+VAR Wanted = SELECTEDVALUE ( 'Log view'[Category], "All" )
+VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
+VAR S = SELECTEDVALUE ( FactSensorReadings[usage_state] )
+VAR W = MAX ( FactSensorReadings[watts] )
+VAR IsError = ( ValidFlag = 0 )
+VAR IsOutage = ( S = "Supply interrupted" )
+VAR IsHighLoad = ( ValidFlag = 1 && W >= [High Load Threshold Watts] )
+RETURN
+    IF (
+        ( Wanted = "All" && ( IsError || IsOutage || IsHighLoad ) )
+            || ( Wanted = "High Load" && IsHighLoad )
+            || ( Wanted = "Outages" && IsOutage )
+            || ( Wanted = "Errors" && IsError ),
+        1
+    )
+
+Log badge =
+VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
+VAR S = SELECTEDVALUE ( FactSensorReadings[usage_state] )
+VAR W = MAX ( FactSensorReadings[watts] )
+VAR Label =
+    SWITCH (
+        TRUE (),
+        ValidFlag = 0, "Sensor Error",
+        S = "Supply interrupted", "Supply outage",
+        W >= [High Load Threshold Watts], "High Load",
+        S
+    )
+VAR F =
+    SWITCH (
+        Label,
+        "Sensor Error", "%23AD344B",
+        "Supply outage", "%23AD344B",
+        "High Load", "%23BD461C",
+        "%2352687D"
+    )
+VAR B =
+    SWITCH (
+        Label,
+        "Sensor Error", "%23FCE7EE",
+        "Supply outage", "%23FCE7EE",
+        "High Load", "%23FFEBDD",
+        "%23EDF3F9"
+    )
+RETURN
+    IF (
+        [Log match] = 1,
+        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='152' height='24' viewBox='0 0 152 24'><rect x='0' y='0' width='150' height='24' rx='12' fill='" & B & "'/><circle cx='12' cy='12' r='3' fill='" & F & "'/><text x='22' y='17' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & F & "'>" & Label & "</text></svg>"
+    )
+
+Log title =
+VAR N =
+    SWITCH (
+        SELECTEDVALUE ( 'Log view'[Category], "All" ),
+        "High Load", [High Load Events],
+        "Outages", [Outage Intervals],
+        "Errors", [Sensor Error Count],
+        [High Load Events] + [Outage Intervals] + [Sensor Error Count]
+    )
+RETURN
+    "Event & anomaly log   ·   " & FORMAT ( N + 0, "#,##0" )
+
+Appliance icon =
+SWITCH (
+    SELECTEDVALUE ( DimAppliance[appliance] ),
+    "Air Conditioner", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M2%204h20v10H2z%20M4%2011h16%20M7%2017l-2%203%20M12%2017v4%20M17%2017l2%203%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+    "Electric Kettle", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M6%208h9l1%2011H5z%20M15%2010h3a2%202%200%200%201%200%206h-2%20M8%205h5%20M4%2019h13%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+    "Fan", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2710%27%20r%3D%272%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27/%3E%3Cpath%20d%3D%27M12%208c0-3%202.5-4%203.5-2.5S14%209%2014%2010%20M14%2010c3%200%204%202.5%202.5%203.5S13%2012%2012%2012%20M10%2010c-3%200-4-2.5-2.5-3.5S11%208%2012%208%20M12%2012v8%20M8%2020h8%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+    "Iron", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M3%2018h18l-3-11H9%20M3%2018q1-7%2015-7%20M7%2015h4%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+    "LED Lighting", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M9%2018h6%20M10%2021h4%20M12%203a6%206%200%200%200-3.5%2010.8c.7.6%201%201.3%201%202.2h5c0-.9.3-1.6%201-2.2A6%206%200%200%200%2012%203z%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+    "Refrigerator", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M5%202h14v19H5z%20M5%209h14%20M8%205v2%20M8%2012v3%20M7%2021v1%20M17%2021v1%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+    "TV", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M2%205h20v13H2z%20M8%2021h8%20M12%2018v3%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+    "Washing Machine", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M4%202h16v20H4z%20M4%207h16%20M7%204.5h1%20M11%204.5h1%20M17%2014a5%205%200%201%201-10%200%205%205%200%200%201%2010%200%20M8%2014q2-2%204%200t4%200%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+    "Water Heater", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M6%203h12a2%202%200%200%201%202%202v12H4V5a2%202%200%200%201%202-2z%20M8%2017v4%20M16%2017v4%20M13%206l-3%205h4l-2%203%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+    BLANK ()
+)
+
+Heatmap kWh =
+CALCULATE ( [Monitored kWh], TREATAS ( VALUES ( 'Inspection hour'[Hour] ), 'Hour'[Hour] ) )
+
+Heatmap cost =
+CALCULATE ( [Allocated Energy Cost GHS], TREATAS ( VALUES ( 'Inspection hour'[Hour] ), 'Hour'[Hour] ) )
+
+// ==================== 05 Drillthrough Detail ====================
+
+Selected clock hour =
+IF (
+    SELECTEDVALUE ( 'Detail period'[Period], "Selection" ) <> "All hours",
+    SELECTEDVALUE ( 'Inspection hour'[Hour] )
+)
+
+Focus label =
+SELECTEDVALUE ( DimAppliance[appliance], "Appliance detail" )
+
+Focus dates =
+FORMAT ( MIN ( DimDate[Date] ), "dd MMM yyyy" ) & "   to   " & FORMAT ( MAX ( DimDate[Date] ), "dd MMM yyyy" )
+
+Focus note =
+VAR H = [Selected clock hour]
+RETURN
+    IF (
+        ISBLANK ( H ),
+        "All hours   /   Compare peak and mean power across 24 hours on separate scales.",
+        FORMAT ( H, "00" ) & ":00–" & FORMAT ( H, "00" ) & ":59   /   Recent days at this hour. Choose All hours for the full profile."
+    )
+
+Detail cost =
+VAR ClockHour = [Selected clock hour]
+RETURN
+    IF (
+        ISBLANK ( ClockHour ),
+        [Allocated Energy Cost GHS],
+        CALCULATE ( [Allocated Energy Cost GHS], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+    )
+
+Detail energy =
+VAR ClockHour = [Selected clock hour]
+RETURN
+    IF (
+        ISBLANK ( ClockHour ),
+        [Monitored kWh],
+        CALCULATE ( [Monitored kWh], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+    )
+
+Detail share =
+VAR ClockHour = [Selected clock hour]
+RETURN
+    IF (
+        ISBLANK ( ClockHour ),
+        [Appliance Share of Meter %],
+        CALCULATE ( [Appliance Share of Meter %], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+    )
+
+Detail count =
+VAR ClockHour = [Selected clock hour]
+RETURN
+    IF (
+        ISBLANK ( ClockHour ),
+        [Reading Count],
+        CALCULATE ( [Reading Count], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+    )
+
+Detail active =
+VAR ClockHour = [Selected clock hour]
+RETURN
+    IF (
+        ISBLANK ( ClockHour ),
+        [Avg Active Watts],
+        CALCULATE ( [Avg Active Watts], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+    )
+
+Detail peak =
+VAR ClockHour = [Selected clock hour]
+RETURN
+    IF (
+        ISBLANK ( ClockHour ),
+        [Peak Watts],
+        CALCULATE ( [Peak Watts], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+    )
+
+Detail watts =
+VAR ClockHour = [Selected clock hour]
+RETURN
+    IF (
+        ISBLANK ( ClockHour ),
+        MAX ( FactSensorReadings[watts] ),
+        CALCULATE ( MAX ( FactSensorReadings[watts] ), KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+    )
+
+Detail badge =
+VAR ClockHour = [Selected clock hour]
+RETURN
+    IF (
+        ISBLANK ( ClockHour ),
+        [Status badge],
+        CALCULATE ( [Status badge], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+    )
+
+Detail dates =
+VAR ClockHour = [Selected clock hour]
+RETURN
+    IF (
+        ISBLANK ( ClockHour ),
+        [Focus dates],
+        CALCULATE ( [Focus dates], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+    )
+
+Detail peak time =
+VAR ClockHour = [Selected clock hour]
+RETURN
+    IF (
+        ISBLANK ( ClockHour ),
+        MAXX (
+            TOPN ( 1, FILTER ( FactSensorReadings, FactSensorReadings[is_valid_reading] = 1 ), FactSensorReadings[watts], DESC, FactSensorReadings[recorded_at], DESC ),
+            FactSensorReadings[recorded_at]
+        ),
+        CALCULATE (
+            MAXX (
+                TOPN ( 1, FILTER ( FactSensorReadings, FactSensorReadings[is_valid_reading] = 1 ), FactSensorReadings[watts], DESC, FactSensorReadings[recorded_at], DESC ),
+                FactSensorReadings[recorded_at]
+            ),
+            KEEPFILTERS ( 'Hour'[Hour] = ClockHour )
+        )
+    )
+
+Detail caption =
+VAR H = [Selected clock hour]
+RETURN
+    IF ( ISBLANK ( H ), "All hours", FORMAT ( H, "00" ) & ":00–" & FORMAT ( H, "00" ) & ":59" )
+        & "    /    " & FORMAT ( [Detail count] + 0, "#,##0" ) & " readings    /    "
+        & FORMAT ( [Detail energy] + 0, "#,##0.00" ) & " kWh"
+
+Share heading =
+IF ( ISBLANK ( [Selected clock hour] ), "Share of meter kWh", "Share of hour kWh" )
+
+Detail outcome =
+VAR PeakValue = [Detail peak]
+RETURN
+    IF (
+        ISBLANK ( PeakValue ),
+        "No valid readings",
+        "Peak of " & FORMAT ( PeakValue, "#,##0" ) & " W on " & FORMAT ( [Detail peak time], "dd MMM, HH:mm" )
+    )
+
+Detail state heading =
+VAR H = [Selected clock hour]
+RETURN
+    IF ( ISBLANK ( H ), "Readings and cost by state", "What happened at " & FORMAT ( H, "00" ) & ":00?" )
+
+Detail cost heading =
+VAR H = [Selected clock hour]
+RETURN
+    IF ( ISBLANK ( H ), "Allocated cost  ·  GHS", "Cost at " & FORMAT ( H, "00" ) & ":00  ·  GHS" )

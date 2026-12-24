@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "home_energy_profiler"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "46050514-ddf0-4024-a93d-8d63c7f1c365"
+  }
+}

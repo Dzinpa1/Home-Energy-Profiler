@@ -1,0 +1,68 @@
+{
+  "run_id": "59addeae19a44a550310",
+  "version": "5.1",
+  "synthetic": true,
+  "timezone": "Africa/Accra",
+  "end_exclusive": "2026-01-01",
+  "parameters": {
+    "start": "2025-01-01",
+    "months": 12,
+    "step": 15,
+    "seed": 42,
+    "homes": [
+      "GH01",
+      "GH02",
+      "GH03"
+    ],
+    "outages": true,
+    "lifeline": false,
+    "faults": false
+  },
+  "homes": {
+    "GH01": {
+      "meter_kwh": 575.917117,
+      "monitored_kwh": 417.79785,
+      "other_kwh": 158.119267,
+      "coverage_percent": 72.545,
+      "peak_interval_kw": 1.053533,
+      "first_peak_gmt": "2025-05-22 06:00:00",
+      "outage_events": 9,
+      "outage_minutes": 1022,
+      "flagged_sensor_intervals": 0,
+      "estimated_total_ghs": "1162.35"
+    },
+    "GH02": {
+      "meter_kwh": 1349.509017,
+      "monitored_kwh": 1122.3506,
+      "other_kwh": 227.158417,
+      "coverage_percent": 83.167,
+      "peak_interval_kw": 1.844133,
+      "first_peak_gmt": "2025-07-05 07:00:00",
+      "outage_events": 15,
+      "outage_minutes": 1586,
+      "flagged_sensor_intervals": 0,
+      "estimated_total_ghs": "2545.43"
+    },
+    "GH03": {
+      "meter_kwh": 3851.143133,
+      "monitored_kwh": 3587.366567,
+      "other_kwh": 263.776567,
+      "coverage_percent": 93.151,
+      "peak_interval_kw": 3.589,
+      "first_peak_gmt": "2025-09-04 19:00:00",
+      "outage_events": 17,
+      "outage_minutes": 1679,
+      "flagged_sensor_intervals": 0,
+      "estimated_total_ghs": "7275.79"
+    }
+  },
+  "rows": {
+    "simulation_runs": 1,
+    "electricity_tariffs": 4,
+    "households": 3,
+    "appliances": 20,
+    "meter_readings": 105120,
+    "sensor_readings": 700800,
+    "monthly_bills": 36
+  }
+}

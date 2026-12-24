@@ -1,0 +1,7 @@
+home,scenario,target,energy_reduction_kwh,original_ghs,repriced_ghs,difference_ghs
+GH01,10% lower active energy,Fan,21.38408,1162.35,1124.08,38.27
+GH01,Zero modelled standby,All standby,7.48245,1162.35,1148.89,13.46
+GH02,10% lower active energy,Refrigerator,56.156,2545.43,2445.00,100.43
+GH02,Zero modelled standby,All standby,7.484867,2545.43,2532.00,13.43
+GH03,10% lower active energy,Air Conditioner,226.717168,7275.79,6770.10,505.69
+GH03,Zero modelled standby,All standby,21.3083,7275.79,7229.69,46.10

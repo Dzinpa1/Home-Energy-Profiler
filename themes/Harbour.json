@@ -1,0 +1,86 @@
+{
+  "name": "Home Energy | Harbour",
+  "dataColors": [
+    "#0BAC94",
+    "#EC7353",
+    "#E9A336",
+    "#90AFCE",
+    "#CB4864",
+    "#1879DE",
+    "#456D93"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#142137",
+  "tableAccent": "#1879DE",
+  "textClasses": {
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#5C6C82"
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 13,
+      "color": "#142137"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 28,
+      "color": "#142137"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#142137"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "border": [
+          {
+            "show": false
+          }
+        ],
+        "background": [
+          {
+            "show": false
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ],
+        "subTitle": [
+          {
+            "show": false
+          }
+        ],
+        "title": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "tableEx": {
+      "*": {
+        "actionButtonSection": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "pivotTable": {
+      "*": {
+        "actionButtonSection": [
+          {
+            "show": false
+          }
+        ]
+      }
+    }
+  }
+}

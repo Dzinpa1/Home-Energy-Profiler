@@ -1,0 +1,23 @@
+table 'Log view'
+	lineageTag: 580ec58d-1b16-50da-910a-fc700638e72a
+
+	column Category
+		dataType: string
+		lineageTag: f7432ce4-74ee-5814-b3dd-8255cabc27fe
+		summarizeBy: none
+		sourceColumn: [Category]
+		sortByColumn: Ordinal
+
+	column Ordinal
+		dataType: int64
+		isHidden
+		lineageTag: dfc3ebe0-47ec-59e8-a333-41e6e4495cf2
+		summarizeBy: none
+		sourceColumn: [Ordinal]
+
+	partition 'Log view' = calculated
+		mode: import
+		source = DATATABLE ( "Category", STRING, "Ordinal", INTEGER, { { "All", 0 }, { "High Load", 1 }, { "Outages", 2 }, { "Errors", 3 } } )
+
+	annotation PBI_ResultType = Table
+

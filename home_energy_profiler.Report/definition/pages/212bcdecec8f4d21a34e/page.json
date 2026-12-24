@@ -1,0 +1,152 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "212bcdecec8f4d21a34e",
+  "displayName": "Diagnostics",
+  "displayOption": "FitToPage",
+  "height": 900,
+  "width": 1440,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "image": {
+            "image": {
+              "name": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'DiagnosticsCanvas.png'"
+                  }
+                }
+              },
+              "url": {
+                "expr": {
+                  "ResourcePackageItem": {
+                    "PackageName": "RegisteredResources",
+                    "PackageType": 1,
+                    "ItemName": "DiagnosticsCanvas.png"
+                  }
+                }
+              },
+              "scaling": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'Fit'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          },
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F2F6FB'"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#DCE7F2'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "3b4d318611d20a98f1ad",
+      "target": "8af9184650295c2d9063",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3b4d318611d20a98f1ad",
+      "target": "aa670426d0f0da3e10f5",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3b4d318611d20a98f1ad",
+      "target": "e7e2a5aa807a87a65330",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3b4d318611d20a98f1ad",
+      "target": "5e34f43249faeb95a877",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3b4d318611d20a98f1ad",
+      "target": "93d707468e8b2e9b7115",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3b4d318611d20a98f1ad",
+      "target": "e23512d89d6d769eaaa9",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3b4d318611d20a98f1ad",
+      "target": "f4a2c8c614895a706b5f",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3b4d318611d20a98f1ad",
+      "target": "7b4bde010f3d42aaba07",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3b4d318611d20a98f1ad",
+      "target": "b75d4436ec1970b1a624",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3b4d318611d20a98f1ad",
+      "target": "e922665f397786563a61",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3b4d318611d20a98f1ad",
+      "target": "edd873d3faf81069c6f9",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3b4d318611d20a98f1ad",
+      "target": "8ed77241d31a791f03f0",
+      "type": "NoFilter"
+    },
+    {
+      "source": "3b4d318611d20a98f1ad",
+      "target": "7a5329732ece8e46c489",
+      "type": "NoFilter"
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+table FactMonthlyBills
+	lineageTag: 2b5cdaa5-8772-556b-ba1f-5179d6b73607
+
+	column home_id
+		dataType: string
+		isHidden
+		lineageTag: 75fcee67-002b-560d-8f38-5f72ad2dd145
+		summarizeBy: none
+		sourceColumn: home_id
+
+	column month_start
+		dataType: dateTime
+		isHidden
+		formatString: mmm yyyy
+		lineageTag: 893b4f44-0e0f-52ba-9ac6-ac5b045db690
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column tariff_class
+		dataType: string
+		lineageTag: 6e66b372-ea7a-598d-8548-edb7a5ef1963
+		summarizeBy: none
+		sourceColumn: tariff_class
+
+	column meter_kwh
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 00984770-983c-58f2-90a5-b08b55a1348c
+		summarizeBy: none
+		sourceColumn: meter_kwh
+
+	column energy_ghs
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 0fd67ce2-3c79-5606-a571-0081cd47adfe
+		summarizeBy: none
+		sourceColumn: energy_ghs
+
+	column lighting_levy_ghs
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 632e43a6-e838-50ba-852e-f503ad7a93b2
+		summarizeBy: none
+		sourceColumn: lighting_levy_ghs
+
+	column electrification_levy_ghs
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: d1a0745f-adaa-57db-8521-e0e4cee4132b
+		summarizeBy: none
+		sourceColumn: electrification_levy_ghs
+
+	column service_ghs
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: d62fac24-3eec-570a-9b85-6bea45aead45
+		summarizeBy: none
+		sourceColumn: service_ghs
+
+	column estimated_total_ghs
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 4f7e7161-357c-5c11-a8b8-b3d5f1fd8d88
+		summarizeBy: none
+		sourceColumn: estimated_total_ghs
+
+	column january_rates_total_ghs
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: c79071a6-e78c-5b2c-b45a-5249ec2a358a
+		summarizeBy: none
+		sourceColumn: january_rates_total_ghs
+
+	column rate_change_ghs
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 1aa6500f-46b1-595a-89f5-21033ad9189d
+		summarizeBy: none
+		sourceColumn: rate_change_ghs
+
+	partition FactMonthlyBills = m
+		mode: import
+		source =
+				let
+				    Folder = Text.TrimEnd(SnapshotFolder, "\"),
+				    Result = if DataSourceMode = "MySQL" then
+				        let
+				            Db = MySQL.Database(MySqlServer, MySqlDatabase, [ReturnSingleDatabase=true]),
+				            View = Db{[Schema=MySqlDatabase, Item="vw_monthly_costs"]}[Data],
+				            Selected = Table.SelectColumns(View, {"home_id", "month_start", "tariff_class", "meter_kwh", "energy_ghs", "lighting_levy_ghs", "electrification_levy_ghs", "service_ghs", "estimated_total_ghs", "january_rates_total_ghs", "rate_change_ghs"}),
+				            Typed = Table.TransformColumnTypes(Selected, {{"home_id", type text}, {"month_start", type date}, {"tariff_class", type text}, {"meter_kwh", type number}, {"energy_ghs", type number}, {"lighting_levy_ghs", type number}, {"electrification_levy_ghs", type number}, {"service_ghs", type number}, {"estimated_total_ghs", type number}, {"january_rates_total_ghs", type number}, {"rate_change_ghs", type number}}, "en-US")
+				        in
+				            Typed
+				    else
+				        let
+				            Csv = Table.PromoteHeaders(Csv.Document(File.Contents(Folder & "\monthly_bills.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]), [PromoteAllScalars=true]),
+				            TypedRaw = Table.TransformColumnTypes(Csv, {{"home_id", type text}, {"month_start", type date}, {"meter_wm", type number}, {"tariff_class", type text}, {"energy_ghs", type number}, {"lighting_levy_ghs", type number}, {"electrification_levy_ghs", type number}, {"service_ghs", type number}, {"estimated_total_ghs", type number}, {"january_rates_total_ghs", type number}}, "en-US"),
+				            AddKwh = Table.AddColumn(TypedRaw, "meter_kwh", each [meter_wm] / 60000, type number),
+				            AddDiff = Table.AddColumn(AddKwh, "rate_change_ghs", each [estimated_total_ghs] - [january_rates_total_ghs], type number),
+				            Final = Table.SelectColumns(AddDiff, {"home_id", "month_start", "tariff_class", "meter_kwh", "energy_ghs", "lighting_levy_ghs", "electrification_levy_ghs", "service_ghs", "estimated_total_ghs", "january_rates_total_ghs", "rate_change_ghs"})
+				        in
+				            Final
+				in
+				    Result
+
+	annotation PBI_ResultType = Table
+

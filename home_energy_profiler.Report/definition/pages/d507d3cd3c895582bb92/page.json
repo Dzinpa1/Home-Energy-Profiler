@@ -1,0 +1,54 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "d507d3cd3c895582bb92",
+  "type": "Tooltip",
+  "visibility": "HiddenInViewMode",
+  "displayName": "Reading details",
+  "width": 216,
+  "height": 102,
+  "displayOption": "ActualSize",
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#142137'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pageSize": [
+      {
+        "properties": {
+          "pageSizeTypes": {
+            "expr": {
+              "Literal": {
+                "Value": "'Tooltip'"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "pageBinding": {
+    "name": "ReadingDetailTip",
+    "type": "Tooltip",
+    "parameters": []
+  }
+}

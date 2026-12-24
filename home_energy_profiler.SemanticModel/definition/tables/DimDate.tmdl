@@ -1,0 +1,91 @@
+table DimDate
+	lineageTag: fe52b439-1f7b-5184-b15f-bd65e3ce2be5
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd MMM yyyy
+		lineageTag: aaddb682-5250-518c-bbdd-45bf9ab9a28c
+		summarizeBy: none
+		sourceColumn: [Date]
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: ccbab567-9e66-564d-b6a9-3e2866a4c877
+		summarizeBy: none
+		sourceColumn: [Year]
+
+	column MonthNumber
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7dcd0b79-adfe-5672-80f7-932062526afd
+		summarizeBy: none
+		sourceColumn: [MonthNumber]
+
+	column MonthName
+		dataType: string
+		lineageTag: 922e0df7-61a1-5c86-af54-7c6940862b3d
+		summarizeBy: none
+		sourceColumn: [MonthName]
+		sortByColumn: MonthNumber
+
+	column MonthStart
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 3e269d12-2056-5d3b-99e5-e4f197e1f41a
+		summarizeBy: none
+		sourceColumn: [MonthStart]
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column DayOfWeekNumber
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fc52dc9f-6fd9-546e-aaa4-2fc726173daa
+		summarizeBy: none
+		sourceColumn: [DayOfWeekNumber]
+
+	column DayType
+		dataType: string
+		lineageTag: 9c40c3d3-bc0f-5c45-8055-7444748e7feb
+		summarizeBy: none
+		sourceColumn: [DayType]
+
+	column Season
+		dataType: string
+		lineageTag: 9fd6d945-2e17-55c8-b7cf-0afdf9bf7f85
+		summarizeBy: none
+		sourceColumn: [Season]
+		sortByColumn: SeasonOrder
+
+	column SeasonOrder
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ead1ccd9-a197-5efb-9ccd-614c0db0ed12
+		summarizeBy: none
+		sourceColumn: [SeasonOrder]
+
+	partition DimDate = calculated
+		mode: import
+		source =
+				ADDCOLUMNS (
+				    CALENDAR ( DATE ( 2025, 1, 1 ), DATE ( 2025, 12, 31 ) ),
+				    "Year", YEAR ( [Date] ),
+				    "MonthNumber", MONTH ( [Date] ),
+				    "MonthName", FORMAT ( [Date], "mmm" ),
+				    "MonthStart", DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 ),
+				    "DayOfWeekNumber", WEEKDAY ( [Date], 2 ),
+				    "DayType", IF ( WEEKDAY ( [Date], 2 ) >= 6, "Weekend", "Weekday" ),
+				    "Season", SWITCH ( TRUE (), MONTH ( [Date] ) <= 4, "Dry", MONTH ( [Date] ) >= 6 && MONTH ( [Date] ) <= 8, "Rainy", "Transition" ),
+				    "SeasonOrder", SWITCH ( TRUE (), MONTH ( [Date] ) <= 4, 1, MONTH ( [Date] ) >= 6 && MONTH ( [Date] ) <= 8, 2, 3 )
+				)
+
+	annotation PBI_ResultType = Table
+

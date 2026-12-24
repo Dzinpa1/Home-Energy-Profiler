@@ -1,0 +1,18 @@
+# Secrets & local environment
+.env
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+ghana_preview_*/
+
+# Power BI local cache & machine-specific settings
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
+**/.pbi/editorSettings.json
+*.pbix
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db

@@ -1,0 +1,16 @@
+table 'Refresh log'
+	lineageTag: a082a438-e0a5-57fc-9e70-b6f07f69f492
+
+	column Timestamp
+		dataType: dateTime
+		formatString: dd MMM yyyy HH:mm
+		lineageTag: 8ee86048-873e-539e-98eb-6ee40bd5a69a
+		summarizeBy: none
+		sourceColumn: Timestamp
+
+	partition 'Refresh log' = m
+		mode: import
+		source = #table(type table [Timestamp = datetime], {{DateTimeZone.RemoveZone(DateTimeZone.FixedUtcNow())}})
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,783 @@
+table _Measures
+	lineageTag: 2e2a2843-69c9-50c7-b6e4-9ee1bf5cc453
+
+	measure 'Household Bill GHS' = SUM ( FactMonthlyBills[estimated_total_ghs] )
+		formatString: #,##0.00;(#,##0.00);-
+		displayFolder: 01 Household & Billing
+		lineageTag: bad3550c-2103-5d48-aaa8-2263162b4ab2
+
+	measure 'January Baseline Bill GHS' =
+			CALCULATE (
+			    SUM ( FactMonthlyBills[january_rates_total_ghs] ),
+			    REMOVEFILTERS ( DimDate[Date] ),
+			    TREATAS ( VALUES ( DimDate[MonthStart] ), FactMonthlyBills[month_start] )
+			)
+		formatString: #,##0.00;(#,##0.00);-
+		displayFolder: 01 Household & Billing
+		lineageTag: 397cec39-6e8a-55a7-8480-650ba9d313db
+
+	measure 'Tariff Impact GHS' =
+			CALCULATE (
+			    SUM ( FactMonthlyBills[rate_change_ghs] ),
+			    REMOVEFILTERS ( DimDate[Date] ),
+			    TREATAS ( VALUES ( DimDate[MonthStart] ), FactMonthlyBills[month_start] )
+			)
+		formatString: #,##0.00;(#,##0.00);-
+		displayFolder: 01 Household & Billing
+		lineageTag: 0afc8717-b7d8-5dc2-ae09-452d56a7b8cf
+
+	measure 'Tariff Impact %' = DIVIDE ( [Tariff Impact GHS], [January Baseline Bill GHS] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 01 Household & Billing
+		lineageTag: 774a0cd9-c0f5-5b10-9a05-d9458357154e
+
+	measure 'Allocated Energy Cost GHS' = SUM ( FactSensorReadings[allocated_energy_ghs] )
+		formatString: #,##0.00;(#,##0.00);-
+		displayFolder: 01 Household & Billing
+		lineageTag: b34093e1-b971-5739-9816-f6e8d2e8f132
+
+	measure 'Total Cost GHS' =
+			IF (
+			    ISFILTERED ( DimAppliance[appliance] ) || ISFILTERED ( FactSensorReadings[usage_state] ),
+			    [Allocated Energy Cost GHS],
+			    VAR DaysInSelectedMonths =
+			        CALCULATE ( COUNTROWS ( DimDate ), ALLEXCEPT ( DimDate, DimDate[MonthStart] ) )
+			    VAR SelectedDays =
+			        COUNTROWS ( VALUES ( DimDate[Date] ) )
+			    RETURN
+			        IF (
+			            SelectedDays = DaysInSelectedMonths && NOT ISBLANK ( [Household Bill GHS] ),
+			            [Household Bill GHS],
+			            [Allocated Energy Cost GHS]
+			        )
+			)
+		formatString: #,##0.00;(#,##0.00);-
+		displayFolder: 01 Household & Billing
+		lineageTag: 97dba0be-2f09-5a91-b511-e24144787219
+
+	measure 'Standby Cost GHS' =
+			SUMX (
+			    FILTER (
+			        FactSensorReadings,
+			        FactSensorReadings[standby_kwh] > 0 && FactSensorReadings[kwh_used] > 0
+			    ),
+			    DIVIDE ( FactSensorReadings[standby_kwh], FactSensorReadings[kwh_used] )
+			        * FactSensorReadings[allocated_energy_ghs]
+			)
+		formatString: #,##0.00;(#,##0.00);-
+		displayFolder: 01 Household & Billing
+		lineageTag: 4be2d826-6233-58fd-9302-a89e9812ce80
+
+	measure 'Standby amount' = IF ( [Reading Count] > 0, COALESCE ( [Standby Cost GHS], 0 ) )
+		formatString: #,##0.00
+		displayFolder: 01 Household & Billing
+		lineageTag: 28eb4140-e5a5-545b-aa65-7cd74811445c
+
+	measure 'Standby bill share' = DIVIDE ( [Standby amount], [Total Cost GHS] )
+		formatString: 0.0%
+		displayFolder: 01 Household & Billing
+		lineageTag: 35c9fde2-787f-51f0-8e32-daec83bcd0ee
+
+	measure 'Mean daily bill' = DIVIDE ( [Total Cost GHS], DISTINCTCOUNT ( DimDate[Date] ) )
+		formatString: #,##0.00
+		displayFolder: 01 Household & Billing
+		lineageTag: fad11a0a-cd03-5638-bf41-934cd10a5788
+
+	measure 'Household kWh' = SUM ( FactMeterReadings[meter_kwh] )
+		formatString: #,##0.00;(#,##0.00);-
+		displayFolder: 02 Appliance & Energy
+		lineageTag: ccad4dd7-c027-5d6e-8976-25b2f9c0b6a7
+
+	measure 'Monitored kWh' = SUM ( FactSensorReadings[kwh_used] )
+		formatString: #,##0.00;(#,##0.00);-
+		displayFolder: 02 Appliance & Energy
+		lineageTag: 7f231889-257d-5d84-80b2-603c78e5f38a
+
+	measure 'Unmonitored kWh' = SUM ( FactMeterReadings[other_kwh] )
+		formatString: #,##0.00;(#,##0.00);-
+		displayFolder: 02 Appliance & Energy
+		lineageTag: c0dda8a3-fd2e-5cd9-8d14-3686abfbed76
+
+	measure 'Monitored Coverage %' = DIVIDE ( [Household kWh] - [Unmonitored kWh], [Household kWh] )
+		formatString: 0.0%
+		displayFolder: 02 Appliance & Energy
+		lineageTag: 785cbe94-d330-5b96-a962-cb2bb02132b6
+
+	measure 'Total kWh' =
+			IF (
+			    ISFILTERED ( DimAppliance[appliance] ) || ISFILTERED ( FactSensorReadings[usage_state] ),
+			    [Monitored kWh],
+			    [Household kWh]
+			)
+		formatString: #,##0.00;(#,##0.00);-
+		displayFolder: 02 Appliance & Energy
+		lineageTag: 45883c17-3dba-5758-8011-b61a5bd6ac03
+
+	measure 'Standby kWh' = SUM ( FactSensorReadings[standby_kwh] )
+		formatString: #,##0.00
+		displayFolder: 02 Appliance & Energy
+		lineageTag: e4cac3ff-53ec-514d-b5e8-9870a9fd931b
+
+	measure 'Appliance Share of Meter %' =
+			DIVIDE (
+			    [Monitored kWh],
+			    CALCULATE ( [Household kWh], REMOVEFILTERS ( DimAppliance ), REMOVEFILTERS ( FactSensorReadings[usage_state] ) )
+			)
+		formatString: 0.0%;(0.0%);-
+		displayFolder: 02 Appliance & Energy
+		lineageTag: 245c4100-9286-56eb-9827-4098393b9774
+
+	measure 'Peak Demand kW' =
+			IF (
+			    ISFILTERED ( DimAppliance[appliance] ) || ISFILTERED ( FactSensorReadings[usage_state] ),
+			    DIVIDE ( [Peak Watts], 1000 ),
+			    MAX ( FactMeterReadings[demand_kw] )
+			)
+		formatString: 0.000
+		displayFolder: 03 Demand & Quality
+		lineageTag: e69c6d22-6cef-5036-a318-163c7cb557d8
+
+	measure 'Peak Watts' =
+			CALCULATE (
+			    MAX ( FactSensorReadings[watts] ),
+			    FactSensorReadings[is_valid_reading] = 1
+			)
+		formatString: #,##0
+		displayFolder: 03 Demand & Quality
+		lineageTag: 0c5270d8-7ef4-5ba9-892d-472cd7362de7
+
+	measure 'Avg Active Watts' =
+			CALCULATE (
+			    AVERAGE ( FactSensorReadings[watts] ),
+			    FactSensorReadings[active_minutes] > 0,
+			    FactSensorReadings[is_valid_reading] = 1
+			)
+		formatString: #,##0.0
+		displayFolder: 03 Demand & Quality
+		lineageTag: 887d21cf-e2dc-5e8d-acae-9ff530bcbc1b
+
+	measure 'Mean valid watts' =
+			CALCULATE (
+			    AVERAGE ( FactSensorReadings[watts] ),
+			    KEEPFILTERS ( FactSensorReadings[is_valid_reading] = 1 )
+			)
+		formatString: #,##0.0
+		displayFolder: 03 Demand & Quality
+		lineageTag: 390ec8fe-ab0e-50c0-97d3-1c477513a1ca
+
+	measure 'High Load Threshold Watts' = 1000
+		formatString: #,##0
+		displayFolder: 03 Demand & Quality
+		lineageTag: 972b8c47-d74f-58e2-b614-158e4e7934c2
+
+	measure 'High Load Events' =
+			VAR Threshold = [High Load Threshold Watts]
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( FactSensorReadings ),
+			        KEEPFILTERS ( FactSensorReadings[watts] >= Threshold ),
+			        FactSensorReadings[is_valid_reading] = 1
+			    ) + 0
+		formatString: #,##0
+		displayFolder: 03 Demand & Quality
+		lineageTag: 07559abf-a4ee-57a8-8bf8-a7500cdd6c2d
+
+	measure 'Outage Hours' = DIVIDE ( SUM ( FactMeterReadings[outage_minutes] ), 60 )
+		formatString: #,##0.0
+		displayFolder: 03 Demand & Quality
+		lineageTag: a46c1e85-27c1-5fb5-a7c4-ebb0fc0c38df
+
+	measure 'Outage Intervals' =
+			CALCULATE (
+			    COUNTROWS ( FactSensorReadings ),
+			    KEEPFILTERS ( FactSensorReadings[usage_state] = "Supply interrupted" )
+			) + 0
+		formatString: #,##0
+		displayFolder: 03 Demand & Quality
+		lineageTag: 326b7016-2e05-592b-9fb4-59bc05c056dc
+
+	measure 'Reading Count' = COUNTROWS ( FactSensorReadings )
+		formatString: #,##0
+		displayFolder: 03 Demand & Quality
+		lineageTag: 816ae0c3-28ad-5f18-a281-69cdc6dc994d
+
+	measure 'Sensor Error Count' =
+			CALCULATE (
+			    COUNTROWS ( FactSensorReadings ),
+			    FactSensorReadings[is_valid_reading] = 0
+			) + 0
+		formatString: #,##0
+		displayFolder: 03 Demand & Quality
+		lineageTag: 56d3c2dc-9fc2-58a0-9086-46a10f87b06d
+
+	measure 'Data Validity %' =
+			VAR AllReadings =
+			    CALCULATE (
+			        COUNTROWS ( FactSensorReadings ),
+			        REMOVEFILTERS ( FactSensorReadings[usage_state] )
+			    )
+			VAR ValidReadings =
+			    CALCULATE (
+			        COUNTROWS ( FactSensorReadings ),
+			        FactSensorReadings[is_valid_reading] = 1,
+			        REMOVEFILTERS ( FactSensorReadings[usage_state] )
+			    )
+			RETURN
+			    DIVIDE ( ValidReadings, AllReadings )
+		formatString: 0.0%;(0.0%);-
+		displayFolder: 03 Demand & Quality
+		lineageTag: 8fd4ab0f-38ed-5f84-80ea-57710909cb24
+
+	measure 'Monthly metric' =
+			SWITCH (
+			    SELECTEDVALUE ( 'Daily view'[Metric], "Bill" ),
+			    "Energy", [Total kWh],
+			    "Peak", [Peak Demand kW],
+			    [Total Cost GHS]
+			)
+		formatString: #,##0.00
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 6d038f0c-c6b9-56ff-8541-39b3b09fe6da
+
+	measure 'Monthly average' =
+			AVERAGEX (
+			    VALUES ( DimDate[MonthStart] ),
+			    [Monthly metric]
+			)
+		formatString: #,##0.00
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 7cde9e04-a920-585c-a872-18293748534a
+
+	measure 'Daily unit' =
+			SWITCH (
+			    SELECTEDVALUE ( 'Daily view'[Metric], "Bill" ),
+			    "Energy", "kWh",
+			    "Peak", "kW",
+			    "GHS"
+			)
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 4c51c56b-a4e7-5f77-b52a-b6e734c73f2d
+
+	measure 'Daily heading' =
+			SWITCH (
+			    [Daily unit],
+			    "kW", "Monthly peak 15-min demand  ·  kW",
+			    "kWh", "Monthly electricity consumption  ·  kWh",
+			    "Monthly electricity bill  ·  GHS"
+			)
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 6ad220e0-b87e-558c-8a08-3fb4ac094150
+
+	measure 'Day context' =
+			VAR V = [Monthly average]
+			RETURN
+			    IF (
+			        ISBLANK ( V ),
+			        "No data in selection",
+			        IF (
+			            [Daily unit] = "kW",
+			            "Monthly mean peak   " & FORMAT ( V, "0.00" ) & " kW    /    Highest 15-min demand per month",
+			            "Monthly average   " & FORMAT ( V, "#,##0.00" ) & " " & [Daily unit] & "    /    2025 PURC schedule"
+			        )
+			    )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 40e432d3-9be9-5207-a847-fddb7bf459b3
+
+	measure 'Daily key' =
+			VAR M = DISTINCTCOUNT ( DimDate[MonthStart] )
+			VAR H = DISTINCTCOUNT ( DimHousehold[home_id] )
+			RETURN
+			    FORMAT ( M, "0" ) & IF ( M = 1, " month", " months" )
+			        & "    /    "
+			        & FORMAT ( H, "0" ) & IF ( H = 1, " home", " homes" )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: b497a894-5198-5559-90fa-aede8e37f09c
+
+	measure 'Full days caption' =
+			VAR N = DISTINCTCOUNT ( DimDate[Date] )
+			RETURN
+			    FORMAT ( N, "#,##0" ) & IF ( N = 1, " day", " days" )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 88c88e05-cc38-5359-8118-608d3bdc3051
+
+	measure 'Cost badge' =
+			VAR H = DISTINCTCOUNT ( DimHousehold[home_id] )
+			VAR A = DISTINCTCOUNT ( FactSensorReadings[appliance] )
+			RETURN
+			    IF (
+			        ISFILTERED ( DimAppliance[appliance] ),
+			        FORMAT ( A, "0" ) & IF ( A = 1, " appliance", " appliances" ),
+			        FORMAT ( H, "0" ) & IF ( H = 1, " home", " homes" ) & " · " & FORMAT ( A, "0" ) & " types"
+			    )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 5f9d5e68-b3e2-51f8-819e-fd7667858974
+
+	measure 'Cost note' =
+			IF (
+			    ISFILTERED ( DimAppliance[appliance] ) || ISFILTERED ( FactSensorReadings[usage_state] ),
+			    "Allocated appliance energy charge (excludes levies & fixed fee).",
+			    "2025 PURC tiered rates, 5% levies & GHS 10.73/mo service fee."
+			)
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 65bbea3c-5fbf-54a7-8649-df5af67bcb06
+
+	measure 'Standby badge' = FORMAT ( [Standby bill share] + 0, "0.0%" ) & " of bill"
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 1c72a450-08f0-54ee-9486-23a9195e8871
+
+	measure 'Tariff badge' = FORMAT ( [Tariff Impact %] + 0, "+0.0%;-0.0%;0.0%" ) & " vs Jan"
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 2446cb8f-94b7-54d3-910a-78f0ecfb7d92
+
+	measure 'Tariff context' =
+			VAR JanBase = [January Baseline Bill GHS]
+			RETURN
+			    IF (
+			        JanBase > 0,
+			        "vs GHS " & FORMAT ( JanBase, "#,##0.00" ) & " at Jan rates",
+			        "PURC May, Jul & Oct rate updates"
+			    )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 4ebd8491-011e-5985-8d60-8e58e50e77e8
+
+	measure 'Energy caption' =
+			IF (
+			    ISFILTERED ( DimAppliance[appliance] ),
+			    "Monitored kWh by hour of day",
+			    "Whole-home kWh by hour · " & FORMAT ( [Monitored Coverage %], "0.0%" ) & " monitored"
+			)
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 9505c10a-1334-50dd-8fd1-9a61d3804635
+
+	measure 'Overview insight' =
+			VAR T = TOPN ( 1, VALUES ( DimAppliance[appliance] ), [Allocated Energy Cost GHS], DESC, DimAppliance[appliance], ASC )
+			VAR A = CONCATENATEX ( T, DimAppliance[appliance], "" )
+			VAR TopShare = DIVIDE ( MAXX ( T, [Allocated Energy Cost GHS] ), [Allocated Energy Cost GHS] )
+			RETURN
+			    IF (
+			        [Total Cost GHS] > 0,
+			        A
+			            & IF ( HASONEVALUE ( DimAppliance[appliance] ), "", " led monitored spend (" & FORMAT ( TopShare, "0.0%" ) & ")" )
+			            & ". PURC rate hikes added GHS " & FORMAT ( [Tariff Impact GHS] + 0, "#,##0.00" ) & " vs Jan rates.",
+			        "No electricity cost in this selection."
+			    )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 3d82504e-2e86-57c8-bd9f-861222c0f328
+
+	measure 'Device insight' =
+			VAR A = SELECTEDVALUE ( DimAppliance[appliance], "Selected appliances" )
+			VAR Share = [Appliance Share of Meter %]
+			RETURN
+			    A & " used " & FORMAT ( [Monitored kWh] + 0, "#,##0.00" ) & " kWh ("
+			        & FORMAT ( Share + 0, "0.0%" ) & " of household meter) · Peak "
+			        & FORMAT ( [Peak Watts] + 0, "#,##0" ) & " W."
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: fed30faf-fee2-5c6f-b9c1-520fde476c71
+
+	measure 'Quality insight' =
+			FORMAT ( [Data Validity %] + 0, "0.0%" ) & " valid readings · "
+			    & FORMAT ( [Outage Hours] + 0, "#,##0.0" ) & " outage hrs · "
+			    & FORMAT ( [High Load Events] + 0, "#,##0" ) & " high-load intervals (>=1,000 W)."
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 382f9775-4fc8-5531-b609-6f21f60b85da
+
+	measure 'Standby insight' =
+			VAR TopDevice = TOPN ( 1, VALUES ( DimAppliance[appliance] ), [Standby amount], DESC, DimAppliance[appliance], ASC )
+			VAR DeviceName = CONCATENATEX ( TopDevice, DimAppliance[appliance], "" )
+			VAR Charge = MAXX ( TopDevice, [Standby amount] )
+			RETURN
+			    IF (
+			        Charge > 0,
+			        DeviceName & " accounted for GHS " & FORMAT ( Charge, "#,##0.00" ) & " (" & FORMAT ( [Standby kWh], "#,##0.0" ) & " kWh standby).",
+			        "No modelled standby charges in this selection."
+			    )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 4d986d35-6efa-55e8-b463-699752526f06
+
+	measure 'Standby leader' =
+			VAR TopDevice = TOPN ( 1, VALUES ( DimAppliance[appliance] ), [Standby amount], DESC, DimAppliance[appliance], ASC )
+			VAR DeviceName = CONCATENATEX ( TopDevice, DimAppliance[appliance], "" )
+			VAR Charge = MAXX ( TopDevice, [Standby amount] )
+			RETURN
+			    IF (
+			        Charge > 0,
+			        DeviceName & " made up " & FORMAT ( DIVIDE ( Charge, [Standby amount] ), "0.0%" ) & " of standby energy cost.",
+			        "No modelled standby use in this selection."
+			    )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 8b2b127b-eaf6-528f-9546-36eb3c28c700
+
+	measure 'Last refresh' =
+			VAR Stamp = MAX ( 'Refresh log'[Timestamp] )
+			RETURN
+			    IF ( ISBLANK ( Stamp ), "Awaiting refresh", FORMAT ( Stamp, "dd MMM, HH:mm" ) )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 637b859c-fb37-55c9-8050-59512b7fc507
+
+	measure 'Inspection title' =
+			COALESCE (
+			    SELECTEDVALUE ( DimAppliance[appliance] ),
+			    SELECTEDVALUE ( FactSensorReadings[usage_state] ),
+			    "Selected readings"
+			)
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 835f8a55-4b2d-5ecc-8b7c-75067519af97
+
+	measure 'Reading colour' =
+			VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
+			VAR S = SELECTEDVALUE ( FactSensorReadings[usage_state] )
+			RETURN
+			    IF (
+			        ValidFlag = 0,
+			        "#AD344B",
+			        SWITCH (
+			            S,
+			            "Supply interrupted", "#AD344B",
+			            "Standby", "#925500",
+			            "Compressor idle", "#176BBB",
+			            "Operating", "#027967",
+			            "#52687D"
+			        )
+			    )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 1173cd82-9c93-5b1c-946a-48e96d575d38
+
+	measure 'Reading fill' =
+			VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
+			VAR S = SELECTEDVALUE ( FactSensorReadings[usage_state] )
+			RETURN
+			    IF (
+			        ValidFlag = 0,
+			        "#FCE7EE",
+			        SWITCH (
+			            S,
+			            "Supply interrupted", "#FCE7EE",
+			            "Standby", "#FFF3CF",
+			            "Compressor idle", "#E4F2FF",
+			            "Operating", "#E0F7F1",
+			            "#EDF3F9"
+			        )
+			    )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 8eb22d2f-9792-5fa4-b034-84635464532d
+
+	measure 'Status badge' =
+			VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
+			VAR S = IF ( ValidFlag = 0, "Sensor Error", SELECTEDVALUE ( FactSensorReadings[usage_state] ) )
+			VAR F = SUBSTITUTE ( [Reading colour], "#", "%23" )
+			VAR B = SUBSTITUTE ( [Reading fill], "#", "%23" )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( S ),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='152' height='24' viewBox='0 0 152 24'><rect x='0' y='0' width='150' height='24' rx='12' fill='" & B & "'/><circle cx='12' cy='12' r='3' fill='" & F & "'/><text x='22' y='17' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & F & "'>" & S & "</text></svg>"
+			    )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 9988b0ef-6373-5a88-ac6a-700dd5c5451d
+		dataCategory: ImageUrl
+
+	measure 'Log match' =
+			VAR Wanted = SELECTEDVALUE ( 'Log view'[Category], "All" )
+			VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
+			VAR S = SELECTEDVALUE ( FactSensorReadings[usage_state] )
+			VAR W = MAX ( FactSensorReadings[watts] )
+			VAR IsError = ( ValidFlag = 0 )
+			VAR IsOutage = ( S = "Supply interrupted" )
+			VAR IsHighLoad = ( ValidFlag = 1 && W >= [High Load Threshold Watts] )
+			RETURN
+			    IF (
+			        ( Wanted = "All" && ( IsError || IsOutage || IsHighLoad ) )
+			            || ( Wanted = "High Load" && IsHighLoad )
+			            || ( Wanted = "Outages" && IsOutage )
+			            || ( Wanted = "Errors" && IsError ),
+			        1
+			    )
+		formatString: 0
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: e70d9a59-63b8-58f4-8866-86f98e6f9391
+
+	measure 'Log badge' =
+			VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
+			VAR S = SELECTEDVALUE ( FactSensorReadings[usage_state] )
+			VAR W = MAX ( FactSensorReadings[watts] )
+			VAR Label =
+			    SWITCH (
+			        TRUE (),
+			        ValidFlag = 0, "Sensor Error",
+			        S = "Supply interrupted", "Supply outage",
+			        W >= [High Load Threshold Watts], "High Load",
+			        S
+			    )
+			VAR F =
+			    SWITCH (
+			        Label,
+			        "Sensor Error", "%23AD344B",
+			        "Supply outage", "%23AD344B",
+			        "High Load", "%23BD461C",
+			        "%2352687D"
+			    )
+			VAR B =
+			    SWITCH (
+			        Label,
+			        "Sensor Error", "%23FCE7EE",
+			        "Supply outage", "%23FCE7EE",
+			        "High Load", "%23FFEBDD",
+			        "%23EDF3F9"
+			    )
+			RETURN
+			    IF (
+			        [Log match] = 1,
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='152' height='24' viewBox='0 0 152 24'><rect x='0' y='0' width='150' height='24' rx='12' fill='" & B & "'/><circle cx='12' cy='12' r='3' fill='" & F & "'/><text x='22' y='17' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & F & "'>" & Label & "</text></svg>"
+			    )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: c33a8b0d-baaa-5598-b44b-7b03521757e1
+		dataCategory: ImageUrl
+
+	measure 'Log title' =
+			VAR N =
+			    SWITCH (
+			        SELECTEDVALUE ( 'Log view'[Category], "All" ),
+			        "High Load", [High Load Events],
+			        "Outages", [Outage Intervals],
+			        "Errors", [Sensor Error Count],
+			        [High Load Events] + [Outage Intervals] + [Sensor Error Count]
+			    )
+			RETURN
+			    "Event & anomaly log   ·   " & FORMAT ( N + 0, "#,##0" )
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 778b74c7-af50-5343-a0bf-f7e91bcbb69f
+
+	measure 'Appliance icon' =
+			SWITCH (
+			    SELECTEDVALUE ( DimAppliance[appliance] ),
+			    "Air Conditioner", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M2%204h20v10H2z%20M4%2011h16%20M7%2017l-2%203%20M12%2017v4%20M17%2017l2%203%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+			    "Electric Kettle", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M6%208h9l1%2011H5z%20M15%2010h3a2%202%200%200%201%200%206h-2%20M8%205h5%20M4%2019h13%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+			    "Fan", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2710%27%20r%3D%272%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27/%3E%3Cpath%20d%3D%27M12%208c0-3%202.5-4%203.5-2.5S14%209%2014%2010%20M14%2010c3%200%204%202.5%202.5%203.5S13%2012%2012%2012%20M10%2010c-3%200-4-2.5-2.5-3.5S11%208%2012%208%20M12%2012v8%20M8%2020h8%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+			    "Iron", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M3%2018h18l-3-11H9%20M3%2018q1-7%2015-7%20M7%2015h4%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+			    "LED Lighting", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M9%2018h6%20M10%2021h4%20M12%203a6%206%200%200%200-3.5%2010.8c.7.6%201%201.3%201%202.2h5c0-.9.3-1.6%201-2.2A6%206%200%200%200%2012%203z%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+			    "Refrigerator", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M5%202h14v19H5z%20M5%209h14%20M8%205v2%20M8%2012v3%20M7%2021v1%20M17%2021v1%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+			    "TV", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M2%205h20v13H2z%20M8%2021h8%20M12%2018v3%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+			    "Washing Machine", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M4%202h16v20H4z%20M4%207h16%20M7%204.5h1%20M11%204.5h1%20M17%2014a5%205%200%201%201-10%200%205%205%200%200%201%2010%200%20M8%2014q2-2%204%200t4%200%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+			    "Water Heater", "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20width%3D%2724%27%20height%3D%2724%27%20fill%3D%27%23E9F5FF%27%20rx%3D%275%27/%3E%3Cpath%20d%3D%27M6%203h12a2%202%200%200%201%202%202v12H4V5a2%202%200%200%201%202-2z%20M8%2017v4%20M16%2017v4%20M13%206l-3%205h4l-2%203%27%20fill%3D%27none%27%20stroke%3D%27%23176BBB%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E",
+			    BLANK ()
+			)
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 61ef7b74-e90c-5331-8a4c-45c02700c726
+		dataCategory: ImageUrl
+
+	measure 'Heatmap kWh' = CALCULATE ( [Monitored kWh], TREATAS ( VALUES ( 'Inspection hour'[Hour] ), 'Hour'[Hour] ) )
+		formatString: 0.00;-0.00;"·"
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: a04338ee-044f-58ed-9e2f-3b4fd38e1ef3
+
+	measure 'Heatmap cost' = CALCULATE ( [Allocated Energy Cost GHS], TREATAS ( VALUES ( 'Inspection hour'[Hour] ), 'Hour'[Hour] ) )
+		formatString: #,##0.00
+		displayFolder: 04 Report Visuals & Insights
+		lineageTag: 3b020f1b-4713-5bdd-b6dc-2472761a0f35
+
+	measure 'Selected clock hour' =
+			IF (
+			    SELECTEDVALUE ( 'Detail period'[Period], "Selection" ) <> "All hours",
+			    SELECTEDVALUE ( 'Inspection hour'[Hour] )
+			)
+		formatString: 00
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: 77649a11-0d92-5c8d-8aeb-d421532d9ee2
+
+	measure 'Focus label' = SELECTEDVALUE ( DimAppliance[appliance], "Appliance detail" )
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: 24c5042f-55c7-5b2c-8d99-e551c5a4e0c3
+
+	measure 'Focus dates' = FORMAT ( MIN ( DimDate[Date] ), "dd MMM yyyy" ) & "   to   " & FORMAT ( MAX ( DimDate[Date] ), "dd MMM yyyy" )
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: 66ed47f4-9616-5e0c-8ae3-71176c36c9dd
+
+	measure 'Focus note' =
+			VAR H = [Selected clock hour]
+			RETURN
+			    IF (
+			        ISBLANK ( H ),
+			        "All hours   /   Compare peak and mean power across 24 hours on separate scales.",
+			        FORMAT ( H, "00" ) & ":00–" & FORMAT ( H, "00" ) & ":59   /   Recent days at this hour. Choose All hours for the full profile."
+			    )
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: c28fac1f-fc91-5852-876b-58bf517ee7e8
+
+	measure 'Detail cost' =
+			VAR ClockHour = [Selected clock hour]
+			RETURN
+			    IF (
+			        ISBLANK ( ClockHour ),
+			        [Allocated Energy Cost GHS],
+			        CALCULATE ( [Allocated Energy Cost GHS], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+			    )
+		formatString: #,##0.00
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: 2368c77c-5f95-5f01-9ba7-61e56d85f552
+
+	measure 'Detail energy' =
+			VAR ClockHour = [Selected clock hour]
+			RETURN
+			    IF (
+			        ISBLANK ( ClockHour ),
+			        [Monitored kWh],
+			        CALCULATE ( [Monitored kWh], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+			    )
+		formatString: #,##0.00
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: a8e173d9-3d86-5950-aacd-f336e749791c
+
+	measure 'Detail share' =
+			VAR ClockHour = [Selected clock hour]
+			RETURN
+			    IF (
+			        ISBLANK ( ClockHour ),
+			        [Appliance Share of Meter %],
+			        CALCULATE ( [Appliance Share of Meter %], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+			    )
+		formatString: 0.0%
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: 8f7b0b7b-d5d1-5c1b-bca4-64e79a657b33
+
+	measure 'Detail count' =
+			VAR ClockHour = [Selected clock hour]
+			RETURN
+			    IF (
+			        ISBLANK ( ClockHour ),
+			        [Reading Count],
+			        CALCULATE ( [Reading Count], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+			    )
+		formatString: #,##0
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: 53b42c74-6ef1-549e-9ed4-54b7e285d0cd
+
+	measure 'Detail active' =
+			VAR ClockHour = [Selected clock hour]
+			RETURN
+			    IF (
+			        ISBLANK ( ClockHour ),
+			        [Avg Active Watts],
+			        CALCULATE ( [Avg Active Watts], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+			    )
+		formatString: #,##0.0
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: 1bdc08e7-2963-5efe-a737-a397495094be
+
+	measure 'Detail peak' =
+			VAR ClockHour = [Selected clock hour]
+			RETURN
+			    IF (
+			        ISBLANK ( ClockHour ),
+			        [Peak Watts],
+			        CALCULATE ( [Peak Watts], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+			    )
+		formatString: #,##0
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: b2f4776f-384f-55f7-a532-a82273287c87
+
+	measure 'Detail watts' =
+			VAR ClockHour = [Selected clock hour]
+			RETURN
+			    IF (
+			        ISBLANK ( ClockHour ),
+			        MAX ( FactSensorReadings[watts] ),
+			        CALCULATE ( MAX ( FactSensorReadings[watts] ), KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+			    )
+		formatString: #,##0.0
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: c9c89cac-b550-5b0d-9cf0-79f54a9d641a
+
+	measure 'Detail badge' =
+			VAR ClockHour = [Selected clock hour]
+			RETURN
+			    IF (
+			        ISBLANK ( ClockHour ),
+			        [Status badge],
+			        CALCULATE ( [Status badge], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+			    )
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: 1733d700-e2b8-5eef-be9a-5049def1ef43
+		dataCategory: ImageUrl
+
+	measure 'Detail dates' =
+			VAR ClockHour = [Selected clock hour]
+			RETURN
+			    IF (
+			        ISBLANK ( ClockHour ),
+			        [Focus dates],
+			        CALCULATE ( [Focus dates], KEEPFILTERS ( 'Hour'[Hour] = ClockHour ) )
+			    )
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: 09451668-581a-5925-9689-dec242eaf411
+
+	measure 'Detail peak time' =
+			VAR ClockHour = [Selected clock hour]
+			RETURN
+			    IF (
+			        ISBLANK ( ClockHour ),
+			        MAXX (
+			            TOPN ( 1, FILTER ( FactSensorReadings, FactSensorReadings[is_valid_reading] = 1 ), FactSensorReadings[watts], DESC, FactSensorReadings[recorded_at], DESC ),
+			            FactSensorReadings[recorded_at]
+			        ),
+			        CALCULATE (
+			            MAXX (
+			                TOPN ( 1, FILTER ( FactSensorReadings, FactSensorReadings[is_valid_reading] = 1 ), FactSensorReadings[watts], DESC, FactSensorReadings[recorded_at], DESC ),
+			                FactSensorReadings[recorded_at]
+			            ),
+			            KEEPFILTERS ( 'Hour'[Hour] = ClockHour )
+			        )
+			    )
+		formatString: dd MMM yyyy HH:mm
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: dc780c18-4c74-536c-9eb2-c14dd0da13cb
+
+	measure 'Detail caption' =
+			VAR H = [Selected clock hour]
+			RETURN
+			    IF ( ISBLANK ( H ), "All hours", FORMAT ( H, "00" ) & ":00–" & FORMAT ( H, "00" ) & ":59" )
+			        & "    /    " & FORMAT ( [Detail count] + 0, "#,##0" ) & " readings    /    "
+			        & FORMAT ( [Detail energy] + 0, "#,##0.00" ) & " kWh"
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: f4a5ceb2-031f-516c-bda6-8c1f2bd4341a
+
+	measure 'Share heading' = IF ( ISBLANK ( [Selected clock hour] ), "Share of meter kWh", "Share of hour kWh" )
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: 9e0823c5-8caf-53fd-81b1-97e3828c4c4e
+
+	measure 'Detail outcome' =
+			VAR PeakValue = [Detail peak]
+			RETURN
+			    IF (
+			        ISBLANK ( PeakValue ),
+			        "No valid readings",
+			        "Peak of " & FORMAT ( PeakValue, "#,##0" ) & " W on " & FORMAT ( [Detail peak time], "dd MMM, HH:mm" )
+			    )
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: b62903ee-5c9d-528a-b9a3-8616858e7d30
+
+	measure 'Detail state heading' =
+			VAR H = [Selected clock hour]
+			RETURN
+			    IF ( ISBLANK ( H ), "Readings and cost by state", "What happened at " & FORMAT ( H, "00" ) & ":00?" )
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: 466d0e20-b27c-55b4-907c-9d3277b7b2eb
+
+	measure 'Detail cost heading' =
+			VAR H = [Selected clock hour]
+			RETURN
+			    IF ( ISBLANK ( H ), "Allocated cost  ·  GHS", "Cost at " & FORMAT ( H, "00" ) & ":00  ·  GHS" )
+		displayFolder: 05 Drillthrough Detail
+		lineageTag: c459dfb2-b1f9-5b06-875e-32da311e2eb6
+
+	column Placeholder
+		dataType: int64
+		isHidden
+		lineageTag: 803596c9-e18e-527a-9577-c0dde02fbf99
+		summarizeBy: none
+		sourceColumn: [Placeholder]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW ( "Placeholder", 1 )
+
+	annotation PBI_ResultType = Table
+

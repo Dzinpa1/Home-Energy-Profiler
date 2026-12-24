@@ -1,0 +1,21 @@
+run_id,home_id,appliance,category,device_count,max_input_w,idle_w,idle_state
+59addeae19a44a550310,GH01,TV,Entertainment,1,90,1,Standby
+59addeae19a44a550310,GH01,Fan,Cooling,1,70,0,Off
+59addeae19a44a550310,GH01,LED Lighting,Lighting,4,36,0,Off
+59addeae19a44a550310,GH01,Iron,Laundry,1,1400,0,Off
+59addeae19a44a550310,GH02,TV,Entertainment,1,90,1,Standby
+59addeae19a44a550310,GH02,Fan,Cooling,1,70,0,Off
+59addeae19a44a550310,GH02,LED Lighting,Lighting,6,54,0,Off
+59addeae19a44a550310,GH02,Iron,Laundry,1,1400,0,Off
+59addeae19a44a550310,GH02,Refrigerator,Refrigeration,1,150,4,Compressor idle
+59addeae19a44a550310,GH02,Electric Kettle,Cooking,1,2000,0,Off
+59addeae19a44a550310,GH02,Washing Machine,Laundry,1,1500,0,Off
+59addeae19a44a550310,GH03,TV,Entertainment,1,90,1,Standby
+59addeae19a44a550310,GH03,Fan,Cooling,1,70,0,Off
+59addeae19a44a550310,GH03,LED Lighting,Lighting,8,72,0,Off
+59addeae19a44a550310,GH03,Iron,Laundry,1,1400,0,Off
+59addeae19a44a550310,GH03,Refrigerator,Refrigeration,1,150,4,Compressor idle
+59addeae19a44a550310,GH03,Electric Kettle,Cooking,1,2000,0,Off
+59addeae19a44a550310,GH03,Washing Machine,Laundry,1,1500,0,Off
+59addeae19a44a550310,GH03,Air Conditioner,Cooling,1,1450,2,Standby
+59addeae19a44a550310,GH03,Water Heater,Water heating,1,2000,0,Off

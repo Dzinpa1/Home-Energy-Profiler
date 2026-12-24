@@ -1,0 +1,36 @@
+relationship 37ad6020-7334-5d58-a797-cf76d09932bd
+	fromColumn: FactMeterReadings.home_id
+	toColumn: DimHousehold.home_id
+
+relationship 68baefbc-f71d-5907-ae73-15748b0d02f4
+	fromColumn: FactMeterReadings.usage_date
+	toColumn: DimDate.Date
+
+relationship 2f96a045-2a5c-5572-8b50-8c743e8855b9
+	fromColumn: FactMeterReadings.usage_hour
+	toColumn: Hour.Hour
+
+relationship fb63ae19-4f06-586b-95e4-095b6ba0bbcb
+	fromColumn: FactSensorReadings.home_id
+	toColumn: DimHousehold.home_id
+
+relationship f94a8def-a4f8-50d6-a4f6-8525284cb105
+	fromColumn: FactSensorReadings.appliance
+	toColumn: DimAppliance.appliance
+
+relationship 4f3e3d7a-7478-5b5d-9923-d5fe23b7fe1d
+	fromColumn: FactSensorReadings.usage_date
+	toColumn: DimDate.Date
+
+relationship e327d461-e238-5b2d-9fdf-32c356913a67
+	fromColumn: FactSensorReadings.usage_hour
+	toColumn: Hour.Hour
+
+relationship 811df956-744c-51de-b038-8d3d3c94c1d0
+	fromColumn: FactMonthlyBills.home_id
+	toColumn: DimHousehold.home_id
+
+relationship 94126727-0718-5065-b01f-3117e440b0bb
+	fromColumn: FactMonthlyBills.month_start
+	toColumn: DimDate.Date
+

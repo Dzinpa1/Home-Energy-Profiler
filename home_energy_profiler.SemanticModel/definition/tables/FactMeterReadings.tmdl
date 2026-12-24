@@ -1,0 +1,115 @@
+table FactMeterReadings
+	lineageTag: e27d44ec-6690-5111-badf-22b896f42228
+
+	column home_id
+		dataType: string
+		isHidden
+		lineageTag: 93c12f85-3875-50e9-8ebe-df5a3db7deb8
+		summarizeBy: none
+		sourceColumn: home_id
+
+	column recorded_at
+		dataType: dateTime
+		formatString: dd MMM yyyy HH:mm
+		lineageTag: 8e91a4e7-689d-59ea-ab33-0ee97408869b
+		summarizeBy: none
+		sourceColumn: recorded_at
+
+	column usage_date
+		dataType: dateTime
+		isHidden
+		formatString: dd MMM yyyy
+		lineageTag: 61a48ca7-3f08-5f38-8b16-8bba135cf2be
+		summarizeBy: none
+		sourceColumn: usage_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column usage_hour
+		dataType: int64
+		isHidden
+		formatString: 00
+		lineageTag: cbe590c5-ba16-5a47-af93-e67a675b7eab
+		summarizeBy: none
+		sourceColumn: usage_hour
+
+	column interval_minutes
+		dataType: int64
+		formatString: 0
+		lineageTag: bcc5b293-51da-522a-9e93-0a91a86dbe72
+		summarizeBy: none
+		sourceColumn: interval_minutes
+
+	column occupied_minutes
+		dataType: int64
+		formatString: 0
+		lineageTag: 9f0a1ca6-f369-53e3-8345-701eb0021936
+		summarizeBy: none
+		sourceColumn: occupied_minutes
+
+	column outage_minutes
+		dataType: int64
+		formatString: 0
+		lineageTag: b15ea98a-f2fa-5fd8-8dbb-f43e0b38fdf7
+		summarizeBy: none
+		sourceColumn: outage_minutes
+
+	column meter_kwh
+		dataType: double
+		formatString: 0.0000
+		lineageTag: e2fcd47f-6188-558b-a38f-4e2798f411bc
+		summarizeBy: none
+		sourceColumn: meter_kwh
+
+	column monitored_kwh
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 47bef5fd-4c18-53be-ad38-7f4bede9029e
+		summarizeBy: none
+		sourceColumn: monitored_kwh
+
+	column other_kwh
+		dataType: double
+		formatString: 0.0000
+		lineageTag: c981b782-fc3e-543a-8b03-173fb7a6d411
+		summarizeBy: none
+		sourceColumn: other_kwh
+
+	column demand_kw
+		dataType: double
+		formatString: 0.000
+		lineageTag: ab16a403-db73-55a9-992a-19b602cb9b78
+		summarizeBy: none
+		sourceColumn: demand_kw
+
+	partition FactMeterReadings = m
+		mode: import
+		source =
+				let
+				    Folder = Text.TrimEnd(SnapshotFolder, "\"),
+				    Result = if DataSourceMode = "MySQL" then
+				        let
+				            Db = MySQL.Database(MySqlServer, MySqlDatabase, [ReturnSingleDatabase=true]),
+				            View = Db{[Schema=MySqlDatabase, Item="vw_household_demand"]}[Data],
+				            Selected = Table.SelectColumns(View, {"home_id", "recorded_at", "usage_date", "usage_hour", "interval_minutes", "occupied_minutes", "outage_minutes", "meter_kwh", "monitored_kwh", "other_kwh", "demand_kw"}),
+				            Typed = Table.TransformColumnTypes(Selected, {{"home_id", type text}, {"recorded_at", type datetime}, {"usage_date", type date}, {"usage_hour", Int64.Type}, {"interval_minutes", Int64.Type}, {"occupied_minutes", Int64.Type}, {"outage_minutes", Int64.Type}, {"meter_kwh", type number}, {"monitored_kwh", type number}, {"other_kwh", type number}, {"demand_kw", type number}}, "en-US")
+				        in
+				            Typed
+				    else
+				        let
+				            Csv = Table.PromoteHeaders(Csv.Document(File.Contents(Folder & "\meter_readings.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]), [PromoteAllScalars=true]),
+				            TypedRaw = Table.TransformColumnTypes(Csv, {{"home_id", type text}, {"recorded_at", type datetime}, {"interval_minutes", Int64.Type}, {"occupied_minutes", Int64.Type}, {"outage_minutes", Int64.Type}, {"meter_wm", type number}, {"monitored_wm", type number}, {"other_wm", type number}}, "en-US"),
+				            AddDate = Table.AddColumn(TypedRaw, "usage_date", each Date.From([recorded_at]), type date),
+				            AddHour = Table.AddColumn(AddDate, "usage_hour", each Time.Hour([recorded_at]), Int64.Type),
+				            AddMeter = Table.AddColumn(AddHour, "meter_kwh", each [meter_wm] / 60000, type number),
+				            AddMonitored = Table.AddColumn(AddMeter, "monitored_kwh", each [monitored_wm] / 60000, type number),
+				            AddOther = Table.AddColumn(AddMonitored, "other_kwh", each [other_wm] / 60000, type number),
+				            AddDemand = Table.AddColumn(AddOther, "demand_kw", each [meter_wm] / (1000 * [interval_minutes]), type number),
+				            Final = Table.SelectColumns(AddDemand, {"home_id", "recorded_at", "usage_date", "usage_hour", "interval_minutes", "occupied_minutes", "outage_minutes", "meter_kwh", "monitored_kwh", "other_kwh", "demand_kw"})
+				        in
+				            Final
+				in
+				    Result
+
+	annotation PBI_ResultType = Table
+

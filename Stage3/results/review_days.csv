@@ -1,0 +1,15 @@
+home,day,day_type,season,kwh,outage_min,comparison_days,comparison_median_kwh,high_fence_kwh,review,top_monitored_device,top_kwh
+GH01,2025-01-22,Weekday,Dry,2.168067,0,82,1.486225,2.161021,high,Fan,0.967417
+GH01,2025-01-27,Weekday,Dry,2.255917,0,82,1.486225,2.161021,high,Fan,0.974917
+GH01,2025-01-30,Weekday,Dry,2.241133,0,82,1.486225,2.161021,high,Fan,0.91825
+GH01,2025-04-08,Weekday,Dry,2.31145,0,82,1.486225,2.161021,high,Fan,1.068583
+GH02,2025-05-06,Weekday,Transition,4.710117,0,107,3.5638,4.349733,high,Refrigerator,1.6947
+GH02,2025-06-05,Weekday,Rainy,3.976917,0,60,3.26575,3.754194,high,Refrigerator,1.480567
+GH02,2025-06-06,Weekday,Rainy,3.78605,0,60,3.26575,3.754194,high,Refrigerator,1.538967
+GH02,2025-06-11,Weekday,Rainy,3.910383,0,60,3.26575,3.754194,high,Refrigerator,1.521933
+GH02,2025-07-01,Weekday,Rainy,3.8544,0,60,3.26575,3.754194,high,Refrigerator,1.378367
+GH02,2025-07-31,Weekday,Rainy,3.8291,0,60,3.26575,3.754194,high,Refrigerator,1.422167
+GH02,2025-08-18,Weekday,Rainy,3.93785,0,60,3.26575,3.754194,high,Refrigerator,1.354033
+GH02,2025-10-29,Weekday,Transition,4.6928,0,107,3.5638,4.349733,high,Refrigerator,1.626567
+GH02,2025-11-17,Weekday,Transition,4.62895,0,107,3.5638,4.349733,high,Refrigerator,1.6217
+GH02,2025-11-25,Weekday,Transition,4.67965,0,107,3.5638,4.349733,high,Refrigerator,1.6436

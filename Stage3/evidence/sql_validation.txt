@@ -1,0 +1,10 @@
+MySQL 5.7.29
+A 3 rows [('GH01', Decimal('575.917117'), Decimal('1.577855'), Decimal('72.544788'), Decimal('158.119267'), Decimal('1.053533'), Decimal('6.240331'), Decimal('17.0333'))]
+B 6 rows [('GH01', 'Weekday', 261, Decimal('1.504086'))]
+C 144 rows [('GH01', 'Weekday', 0, Decimal('0.063644'))]
+D 20 rows [('GH01', 'Fan', Decimal('213.840800'), Decimal('37.130482'), Decimal('0.000000'), Decimal('364.41'), Decimal('0'))]
+E 3 rows [('GH01', Decimal('1162.35'), Decimal('1055.59'), Decimal('106.76'))]
+F 36 rows [('GH01', datetime.date(2025, 1, 1), Decimal('49.750483'), Decimal('90.80'), None, None, None)]
+G 23 rows [('GH01', datetime.datetime(2025, 5, 22, 6, 0), 'Iron', Decimal('0.840000'))]
+H 9 rows [('GH01', 'Dry', 120, Decimal('1.589438'))]
+PASS. SQL and Python match for the selected checks across eight result sets.

@@ -1,0 +1,18 @@
+table 'Inspection hour'
+	lineageTag: 4f6f5790-40da-5080-9d2b-088e87b9c636
+
+	column Hour
+		dataType: int64
+		formatString: 00
+		lineageTag: 1483bb39-3b5f-546c-b176-fa4c1755cd97
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		annotation SummarizationSetBy = User
+
+	partition 'Inspection hour' = calculated
+		mode: import
+		source = GENERATESERIES ( 0, 23, 1 )
+
+	annotation PBI_ResultType = Table
+

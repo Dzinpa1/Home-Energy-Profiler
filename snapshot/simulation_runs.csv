@@ -1,0 +1,2 @@
+run_id,version_tag,first_day,end_exclusive,interval_minutes,random_seed,household_list,outages_enabled,lifeline_enabled,faults_enabled
+59addeae19a44a550310,5.1,2025-01-01,2026-01-01,15,42,"GH01,GH02,GH03",1,0,0

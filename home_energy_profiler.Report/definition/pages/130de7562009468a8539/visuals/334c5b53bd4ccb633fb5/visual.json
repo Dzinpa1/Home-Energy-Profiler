@@ -1,0 +1,327 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "334c5b53bd4ccb633fb5",
+  "position": {
+    "x": 242,
+    "y": 335,
+    "z": 3100,
+    "height": 247,
+    "width": 692,
+    "tabOrder": 31
+  },
+  "visual": {
+    "visualType": "deneb7E15AEF80B9E4D4F8E12924291ECE89A",
+    "query": {
+      "queryState": {
+        "dataset": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Hour"
+                    }
+                  },
+                  "Property": "Hour"
+                }
+              },
+              "queryRef": "Hour.Hour",
+              "nativeQueryRef": "Hour",
+              "displayName": "Hour"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Peak Watts"
+                }
+              },
+              "queryRef": "_Measures.Peak Watts",
+              "nativeQueryRef": "Peak Watts",
+              "displayName": "Peak Watts"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Mean valid watts"
+                }
+              },
+              "queryRef": "_Measures.Mean valid watts",
+              "nativeQueryRef": "Mean valid watts",
+              "displayName": "Mean valid watts"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "vega": [
+        {
+          "properties": {
+            "jsonSpec": {
+              "expr": {
+                "Literal": {
+                  "Value": "'{\"$schema\":\"https://vega.github.io/schema/vega/v5.json\",\"padding\":0,\"autosize\":{\"type\":\"none\",\"contains\":\"padding\"},\"background\":null,\"data\":[{\"name\":\"dataset\"},{\"name\":\"hours\",\"source\":\"dataset\",\"transform\":[{\"type\":\"formula\",\"expr\":\"datum.Hour\",\"as\":\"h\"},{\"type\":\"formula\",\"expr\":\"datum[\\\"Peak Watts\\\"]\",\"as\":\"peakV\"},{\"type\":\"formula\",\"expr\":\"datum[\\\"Mean valid watts\\\"]\",\"as\":\"meanV\"}]},{\"name\":\"series\",\"source\":\"hours\",\"transform\":[{\"type\":\"filter\",\"expr\":\"!solo && isValid(datum.peakV)\"},{\"type\":\"joinaggregate\",\"ops\":[\"max\",\"max\"],\"fields\":[\"peakV\",\"meanV\"],\"as\":[\"ph\",\"mh\"],\"groupby\":[]}]},{\"name\":\"hh\",\"transform\":[{\"type\":\"sequence\",\"start\":0,\"stop\":24,\"step\":1,\"as\":\"i\"}]}],\"signals\":[{\"name\":\"solo\",\"update\":\"false\"},{\"name\":\"pk\",\"update\":\"length(data(\\\"series\\\"))?max(4000,ceil(data(\\\"series\\\")[0].ph/1000)*1000):4000\"},{\"name\":\"av\",\"update\":\"length(data(\\\"series\\\"))?max(100,ceil(data(\\\"series\\\")[0].mh/100)*100):100\"},{\"name\":\"step\",\"update\":\"(width-64)/24\"},{\"name\":\"bh\",\"update\":\"(height-92)/2\"},{\"name\":\"up\",\"update\":\"bh+40\"},{\"name\":\"dn\",\"update\":\"height-29\"}],\"scales\":[],\"marks\":[{\"type\":\"text\",\"encode\":{\"update\":{\"x\":{\"value\":0},\"y\":{\"value\":12},\"text\":{\"value\":\"Power by hour  ·  W\"},\"fill\":{\"value\":\"#202431\"},\"font\":{\"value\":\"Segoe UI\"},\"fontSize\":{\"value\":19},\"fontWeight\":{\"value\":600},\"align\":{\"value\":\"left\"},\"baseline\":{\"value\":\"middle\"},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"text\",\"encode\":{\"update\":{\"x\":{\"signal\":\"width-2\"},\"y\":{\"value\":12},\"text\":{\"value\":\"Separate scales\"},\"fill\":{\"value\":\"#657188\"},\"font\":{\"value\":\"Segoe UI\"},\"fontSize\":{\"value\":13},\"fontWeight\":{\"value\":400},\"align\":{\"value\":\"right\"},\"baseline\":{\"value\":\"middle\"},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"rule\",\"encode\":{\"update\":{\"x\":{\"value\":285},\"y\":{\"value\":12},\"x2\":{\"value\":308},\"y2\":{\"value\":12},\"stroke\":{\"value\":\"#E7684A\"},\"strokeDash\":{\"value\":[4,2]},\"strokeWidth\":{\"value\":2},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"text\",\"encode\":{\"update\":{\"x\":{\"value\":318},\"y\":{\"value\":12},\"text\":{\"value\":\"High-load threshold   1,000 W\"},\"fill\":{\"value\":\"#657188\"},\"font\":{\"value\":\"Segoe UI\"},\"fontSize\":{\"value\":13},\"fontWeight\":{\"value\":400},\"align\":{\"value\":\"left\"},\"baseline\":{\"value\":\"middle\"},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"text\",\"encode\":{\"update\":{\"x\":{\"value\":0},\"y\":{\"signal\":\"up-bh+3\"},\"text\":{\"signal\":\"format(pk,\\\",\\\")\"},\"fill\":{\"value\":\"#657188\"},\"font\":{\"value\":\"Segoe UI\"},\"fontSize\":{\"value\":13},\"fontWeight\":{\"value\":400},\"align\":{\"value\":\"left\"},\"baseline\":{\"value\":\"middle\"},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"text\",\"encode\":{\"update\":{\"x\":{\"value\":0},\"y\":{\"signal\":\"up-bh*.5\"},\"text\":{\"value\":\"Peak\"},\"fill\":{\"value\":\"#202431\"},\"font\":{\"value\":\"Segoe UI\"},\"fontSize\":{\"value\":14},\"fontWeight\":{\"value\":600},\"align\":{\"value\":\"left\"},\"baseline\":{\"value\":\"middle\"},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"text\",\"encode\":{\"update\":{\"x\":{\"value\":0},\"y\":{\"signal\":\"up-3\"},\"text\":{\"value\":\"0\"},\"fill\":{\"value\":\"#657188\"},\"font\":{\"value\":\"Segoe UI\"},\"fontSize\":{\"value\":13},\"fontWeight\":{\"value\":400},\"align\":{\"value\":\"left\"},\"baseline\":{\"value\":\"middle\"},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"rule\",\"encode\":{\"update\":{\"x\":{\"value\":62},\"y\":{\"signal\":\"up-bh\"},\"x2\":{\"signal\":\"width\"},\"y2\":{\"signal\":\"up-bh\"},\"stroke\":{\"value\":\"#EBF2F9\"},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"rule\",\"encode\":{\"update\":{\"x\":{\"value\":62},\"y\":{\"signal\":\"up\"},\"x2\":{\"signal\":\"width\"},\"y2\":{\"signal\":\"up\"},\"stroke\":{\"value\":\"#EBF2F9\"},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"text\",\"encode\":{\"update\":{\"x\":{\"value\":0},\"y\":{\"signal\":\"dn-bh+3\"},\"text\":{\"signal\":\"format(av,\\\",\\\")\"},\"fill\":{\"value\":\"#657188\"},\"font\":{\"value\":\"Segoe UI\"},\"fontSize\":{\"value\":13},\"fontWeight\":{\"value\":400},\"align\":{\"value\":\"left\"},\"baseline\":{\"value\":\"middle\"},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"text\",\"encode\":{\"update\":{\"x\":{\"value\":0},\"y\":{\"signal\":\"dn-bh*.5\"},\"text\":{\"value\":\"Mean\"},\"fill\":{\"value\":\"#202431\"},\"font\":{\"value\":\"Segoe UI\"},\"fontSize\":{\"value\":14},\"fontWeight\":{\"value\":600},\"align\":{\"value\":\"left\"},\"baseline\":{\"value\":\"middle\"},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"text\",\"encode\":{\"update\":{\"x\":{\"value\":0},\"y\":{\"signal\":\"dn-3\"},\"text\":{\"value\":\"0\"},\"fill\":{\"value\":\"#657188\"},\"font\":{\"value\":\"Segoe UI\"},\"fontSize\":{\"value\":13},\"fontWeight\":{\"value\":400},\"align\":{\"value\":\"left\"},\"baseline\":{\"value\":\"middle\"},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"rule\",\"encode\":{\"update\":{\"x\":{\"value\":62},\"y\":{\"signal\":\"dn-bh\"},\"x2\":{\"signal\":\"width\"},\"y2\":{\"signal\":\"dn-bh\"},\"stroke\":{\"value\":\"#EBF2F9\"},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"rule\",\"encode\":{\"update\":{\"x\":{\"value\":62},\"y\":{\"signal\":\"dn\"},\"x2\":{\"signal\":\"width\"},\"y2\":{\"signal\":\"dn\"},\"stroke\":{\"value\":\"#EBF2F9\"},\"opacity\":{\"signal\":\"solo?0:1\"}}}},{\"type\":\"rule\",\"encode\":{\"update\":{\"x\":{\"value\":62},\"y\":{\"signal\":\"up-min(pk,1000)*bh/pk\"},\"x2\":{\"signal\":\"width\"},\"y2\":{\"signal\":\"up-min(pk,1000)*bh/pk\"},\"stroke\":{\"value\":\"#E7684A\"},\"strokeDash\":{\"value\":[4,3]},\"strokeWidth\":{\"value\":1.4},\"opacity\":{\"signal\":\"(!solo && pk>=1000)?1:0\"}}}},{\"type\":\"rule\",\"encode\":{\"update\":{\"x\":{\"signal\":\"64+(datum.h+.5)*step\"},\"y\":{\"signal\":\"up\"},\"y2\":{\"signal\":\"up-bh*datum.peakV/pk\"},\"stroke\":{\"value\":\"#CDDEEF\"},\"strokeWidth\":{\"value\":2},\"tooltip\":{\"signal\":\"{\\\"Hour\\\":format(datum.h,\\\"02d\\\")+\\\":00\\\",\\\"Peak\\\":format(datum.peakV,\\\",.1f\\\")+\\\" W\\\",\\\"Mean\\\":format(datum.meanV,\\\",.1f\\\")+\\\" W\\\"}\"},\"opacity\":{\"signal\":\"solo?0:1\"}}},\"from\":{\"data\":\"series\"}},{\"type\":\"symbol\",\"encode\":{\"update\":{\"x\":{\"signal\":\"64+(datum.h+.5)*step\"},\"y\":{\"signal\":\"up-bh*datum.peakV/pk\"},\"fill\":{\"signal\":\"datum.peakV>=1000?\\\"#E7684A\\\":\\\"#6DA7D9\\\"\"},\"size\":{\"signal\":\"datum.peakV>=1000?99:39\"},\"tooltip\":{\"signal\":\"{\\\"Hour\\\":format(datum.h,\\\"02d\\\")+\\\":00\\\",\\\"Peak\\\":format(datum.peakV,\\\",.1f\\\")+\\\" W\\\",\\\"Mean\\\":format(datum.meanV,\\\",.1f\\\")+\\\" W\\\"}\"},\"opacity\":{\"signal\":\"solo?0:1\"}}},\"from\":{\"data\":\"series\"}},{\"type\":\"rect\",\"encode\":{\"update\":{\"x\":{\"signal\":\"64+(datum.h+.5)*step-step*.29\"},\"y\":{\"signal\":\"dn-bh*datum.meanV/av\"},\"width\":{\"signal\":\"step*.58\"},\"height\":{\"signal\":\"bh*datum.meanV/av\"},\"fill\":{\"signal\":\"datum.meanV==datum.mh?\\\"#1688DB\\\":\\\"#84C3FB\\\"\"},\"cornerRadius\":{\"value\":4},\"tooltip\":{\"signal\":\"{\\\"Hour\\\":format(datum.h,\\\"02d\\\")+\\\":00\\\",\\\"Peak\\\":format(datum.peakV,\\\",.1f\\\")+\\\" W\\\",\\\"Mean\\\":format(datum.meanV,\\\",.1f\\\")+\\\" W\\\"}\"},\"opacity\":{\"signal\":\"solo?0:1\"}}},\"from\":{\"data\":\"series\"}},{\"type\":\"text\",\"encode\":{\"update\":{\"x\":{\"signal\":\"64+(datum.i+.5)*step\"},\"y\":{\"signal\":\"height-9\"},\"text\":{\"signal\":\"format(datum.i,\\\"02d\\\")\"},\"fill\":{\"value\":\"#657188\"},\"font\":{\"value\":\"Segoe UI\"},\"fontSize\":{\"value\":12},\"fontWeight\":{\"value\":400},\"align\":{\"value\":\"center\"},\"baseline\":{\"value\":\"middle\"},\"opacity\":{\"signal\":\"solo?0:1\"}}},\"from\":{\"data\":\"hh\"}},{\"type\":\"text\",\"encode\":{\"update\":{\"x\":{\"signal\":\"width/2\"},\"y\":{\"signal\":\"height/2\"},\"text\":{\"value\":\"No readings in this selection\"},\"fill\":{\"value\":\"#657188\"},\"font\":{\"value\":\"Segoe UI\"},\"fontSize\":{\"value\":14},\"fontWeight\":{\"value\":400},\"align\":{\"value\":\"center\"},\"baseline\":{\"value\":\"middle\"},\"opacity\":{\"signal\":\"length(data(\\\"hours\\\"))?0:1\"}}}}]}'"
+                }
+              }
+            },
+            "jsonConfig": {
+              "expr": {
+                "Literal": {
+                  "Value": "'{}'"
+                }
+              }
+            },
+            "provider": {
+              "expr": {
+                "Literal": {
+                  "Value": "'vega'"
+                }
+              }
+            },
+            "renderMode": {
+              "expr": {
+                "Literal": {
+                  "Value": "'svg'"
+                }
+              }
+            },
+            "enableTooltips": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "enableContextMenu": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "enableContextMenuSelector": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "enableSelection": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "selectionMode": {
+              "expr": {
+                "Literal": {
+                  "Value": "'simple'"
+                }
+              }
+            },
+            "version": {
+              "expr": {
+                "Literal": {
+                  "Value": "'6.4.0'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "stateManagement": [
+        {
+          "properties": {
+            "viewportHeight": {
+              "expr": {
+                "Literal": {
+                  "Value": "247D"
+                }
+              }
+            },
+            "viewportWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "692D"
+                }
+              }
+            },
+            "supportFieldConfiguration": {
+              "expr": {
+                "Literal": {
+                  "Value": "'{\"Hour\":{\"highlight\":false,\"highlightStatus\":false,\"highlightComparator\":false,\"format\":false,\"formatted\":false,\"names\":false},\"Peak Watts\":{\"highlight\":false,\"highlightStatus\":false,\"highlightComparator\":false,\"format\":true,\"formatted\":true,\"names\":false},\"Mean valid watts\":{\"highlight\":false,\"highlightStatus\":false,\"highlightComparator\":false,\"format\":true,\"formatted\":true,\"names\":false}}'"
+                }
+              }
+            },
+            "denebMetaVersion": {
+              "expr": {
+                "Literal": {
+                  "Value": "'2'"
+                }
+              }
+            },
+            "consolidateFieldParameters": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "developer": [
+        {
+          "properties": {
+            "version": {
+              "expr": {
+                "Literal": {
+                  "Value": "'2.0.1.0'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dropShadow": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Maximum and average valid power by hour on separate scales'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+test_charges (test_simulator.Tests.test_charges) ... ok
+test_idle_distinctions (test_simulator.Tests.test_idle_distinctions) ... ok
+test_kettle (test_simulator.Tests.test_kettle) ... ok
+test_lifeline_exclusive (test_simulator.Tests.test_lifeline_exclusive) ... ok
+test_may_split_with_single_monthly_block (test_simulator.Tests.test_may_split_with_single_monthly_block) ... ok
+test_partial_and_full_outage (test_simulator.Tests.test_partial_and_full_outage) ... ok
+test_resolution_and_noise_invariance (test_simulator.Tests.test_resolution_and_noise_invariance) ... ok
+test_scope (test_simulator.Tests.test_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.128s
+
+OK

@@ -1,0 +1,3 @@
+PASS meter_readings 26280 hourly groups match sums of four quarters
+PASS sensor_readings 175200 hourly groups match sums of four quarters
+PASS All 36 monthly summaries and estimates match.

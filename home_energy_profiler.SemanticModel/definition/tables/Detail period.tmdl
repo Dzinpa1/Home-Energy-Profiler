@@ -1,0 +1,23 @@
+table 'Detail period'
+	lineageTag: 09cc3c1e-0a9e-559b-ba21-e158d29566a4
+
+	column Period
+		dataType: string
+		lineageTag: bdbacf71-d011-57c5-8fcd-0aea9b219963
+		summarizeBy: none
+		sourceColumn: [Period]
+		sortByColumn: Ordinal
+
+	column Ordinal
+		dataType: int64
+		isHidden
+		lineageTag: 1248b5a1-cf28-5e66-901d-f815adfc0b56
+		summarizeBy: none
+		sourceColumn: [Ordinal]
+
+	partition 'Detail period' = calculated
+		mode: import
+		source = DATATABLE ( "Period", STRING, "Ordinal", INTEGER, { { "Selection", 0 }, { "All hours", 1 } } )
+
+	annotation PBI_ResultType = Table
+

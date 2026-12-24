@@ -1,0 +1,146 @@
+table FactSensorReadings
+	lineageTag: 2f5293dd-ad95-56ef-b16d-f3345c712cc1
+
+	column home_id
+		dataType: string
+		isHidden
+		lineageTag: 9f5e6886-ff58-5269-8c45-b60d1f3ff093
+		summarizeBy: none
+		sourceColumn: home_id
+
+	column appliance
+		dataType: string
+		isHidden
+		lineageTag: ad991415-4e86-5013-bd48-4029c5d2e4f8
+		summarizeBy: none
+		sourceColumn: appliance
+
+	column recorded_at
+		dataType: dateTime
+		formatString: dd MMM yyyy HH:mm
+		lineageTag: 95ddac19-ec4e-5cbd-803f-d80adb4c92bb
+		summarizeBy: none
+		sourceColumn: recorded_at
+
+	column usage_date
+		dataType: dateTime
+		isHidden
+		formatString: dd MMM yyyy
+		lineageTag: 95dae707-7bbb-508d-85b5-d770e3e76b0b
+		summarizeBy: none
+		sourceColumn: usage_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column usage_hour
+		dataType: int64
+		isHidden
+		formatString: 00
+		lineageTag: 8b75dba5-a5db-52bd-bbd7-766bbea1d234
+		summarizeBy: none
+		sourceColumn: usage_hour
+
+	column quality_flag
+		dataType: string
+		lineageTag: 29fbd813-68fd-5069-b8dd-0b997113264f
+		summarizeBy: none
+		sourceColumn: quality_flag
+
+	column is_valid_reading
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c88d087a-c7f2-5f41-8757-2c87d66c2a23
+		summarizeBy: none
+		sourceColumn: is_valid_reading
+
+	column usage_state
+		dataType: string
+		lineageTag: 53b852b8-5501-5de4-879b-2dfd2c276bb5
+		summarizeBy: none
+		sourceColumn: usage_state
+
+	column active_minutes
+		dataType: int64
+		formatString: 0
+		lineageTag: cc54d2e5-dc11-5022-95d8-c135854cf51b
+		summarizeBy: none
+		sourceColumn: active_minutes
+
+	column idle_minutes
+		dataType: int64
+		formatString: 0
+		lineageTag: 297b1ad9-112d-5632-beae-bf82f1602564
+		summarizeBy: none
+		sourceColumn: idle_minutes
+
+	column watts
+		dataType: double
+		formatString: #,##0.0
+		lineageTag: 0f57adcd-19a7-5c83-9e85-fa8a6b9dd58d
+		summarizeBy: none
+		sourceColumn: watts
+
+	column kwh_used
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 42586c5b-8e22-5e52-846d-385a6a5e3898
+		summarizeBy: none
+		sourceColumn: kwh_used
+
+	column standby_kwh
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 95f36a44-0317-59af-b503-f5858732103b
+		summarizeBy: none
+		sourceColumn: standby_kwh
+
+	column allocated_energy_ghs
+		dataType: double
+		formatString: 0.0000
+		lineageTag: c789a724-28a0-5f9b-9738-2b705407409e
+		summarizeBy: none
+		sourceColumn: allocated_energy_ghs
+
+	partition FactSensorReadings = m
+		mode: import
+		source =
+				let
+				    Folder = Text.TrimEnd(SnapshotFolder, "\"),
+				    Result = if DataSourceMode = "MySQL" then
+				        let
+				            Db = MySQL.Database(MySqlServer, MySqlDatabase, [ReturnSingleDatabase=true]),
+				            View = Db{[Schema=MySqlDatabase, Item="vw_clean_energy_costs"]}[Data],
+				            Selected = Table.SelectColumns(View, {"home_id", "appliance", "recorded_at", "usage_date", "usage_hour", "quality_flag", "is_valid_reading", "usage_state", "active_minutes", "idle_minutes", "watts", "kwh_used", "standby_kwh", "allocated_energy_ghs"}),
+				            Typed = Table.TransformColumnTypes(Selected, {{"home_id", type text}, {"appliance", type text}, {"recorded_at", type datetime}, {"usage_date", type date}, {"usage_hour", Int64.Type}, {"quality_flag", type text}, {"is_valid_reading", Int64.Type}, {"usage_state", type text}, {"active_minutes", Int64.Type}, {"idle_minutes", Int64.Type}, {"watts", type number}, {"kwh_used", type number}, {"standby_kwh", type number}, {"allocated_energy_ghs", type number}}, "en-US")
+				        in
+				            Typed
+				    else
+				        let
+				            RunMeta = Table.PromoteHeaders(Csv.Document(File.Contents(Folder & "\simulation_runs.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]), [PromoteAllScalars=true]),
+				            StepMinutes = Number.FromText(Record.Field(RunMeta{0}, "interval_minutes"), "en-US"),
+				            BillsRaw = Table.PromoteHeaders(Csv.Document(File.Contents(Folder & "\monthly_bills.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]), [PromoteAllScalars=true]),
+				            BillsTyped = Table.TransformColumnTypes(Table.SelectColumns(BillsRaw, {"home_id", "month_start", "meter_wm", "energy_ghs"}), {{"home_id", type text}, {"month_start", type date}, {"meter_wm", type number}, {"energy_ghs", type number}}, "en-US"),
+				            BillsKeyed = Table.AddColumn(BillsTyped, "bill_key", each [home_id] & "|" & Date.ToText([month_start], "yyyy-MM"), type text),
+				            BillsLookup = Table.Buffer(Table.SelectColumns(BillsKeyed, {"bill_key", "meter_wm", "energy_ghs"})),
+				            Raw = Table.PromoteHeaders(Csv.Document(File.Contents(Folder & "\sensor_readings.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]), [PromoteAllScalars=true]),
+				            TypedRaw = Table.TransformColumnTypes(Raw, {{"home_id", type text}, {"recorded_at", type datetime}, {"appliance", type text}, {"active_minutes", Int64.Type}, {"idle_minutes", Int64.Type}, {"standby_wm", type number}, {"operating_state", type text}, {"observed_wm", type number}, {"quality_flag", type text}}, "en-US"),
+				            WithKey = Table.AddColumn(TypedRaw, "bill_key", each [home_id] & "|" & Date.ToText(Date.From([recorded_at]), "yyyy-MM"), type text),
+				            Joined = Table.NestedJoin(WithKey, {"bill_key"}, BillsLookup, {"bill_key"}, "Bill", JoinKind.LeftOuter),
+				            Expanded = Table.ExpandTableColumn(Joined, "Bill", {"meter_wm", "energy_ghs"}, {"bill_meter_wm", "bill_energy_ghs"}),
+				            AddDate = Table.AddColumn(Expanded, "usage_date", each Date.From([recorded_at]), type date),
+				            AddHour = Table.AddColumn(AddDate, "usage_hour", each Time.Hour([recorded_at]), Int64.Type),
+				            AddValid = Table.AddColumn(AddHour, "is_valid_reading", each if [quality_flag] = "OK" then 1 else 0, Int64.Type),
+				            AddWatts = Table.AddColumn(AddValid, "watts", each if [quality_flag] = "OK" then [observed_wm] / StepMinutes else null, type number),
+				            AddKwh = Table.AddColumn(AddWatts, "kwh_used", each if [quality_flag] = "OK" then [observed_wm] / 60000 else null, type number),
+				            AddStandby = Table.AddColumn(AddKwh, "standby_kwh", each if [quality_flag] = "OK" then [standby_wm] / 60000 else null, type number),
+				            AddAlloc = Table.AddColumn(AddStandby, "allocated_energy_ghs", each if [quality_flag] = "OK" and [bill_meter_wm] <> null and [bill_meter_wm] > 0 then ([observed_wm] * [bill_energy_ghs]) / [bill_meter_wm] else null, type number),
+				            Renamed = Table.RenameColumns(AddAlloc, {{"operating_state", "usage_state"}}),
+				            Final = Table.SelectColumns(Renamed, {"home_id", "appliance", "recorded_at", "usage_date", "usage_hour", "quality_flag", "is_valid_reading", "usage_state", "active_minutes", "idle_minutes", "watts", "kwh_used", "standby_kwh", "allocated_energy_ghs"})
+				        in
+				            Final
+				in
+				    Result
+
+	annotation PBI_ResultType = Table
+

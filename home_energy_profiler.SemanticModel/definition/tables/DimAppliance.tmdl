@@ -1,0 +1,60 @@
+table DimAppliance
+	lineageTag: 4a9b7bab-b94a-5337-9a3c-ed974fbdc14d
+
+	column appliance
+		dataType: string
+		isKey
+		lineageTag: 4ec575b5-73c4-5fa2-b303-18ed435e3068
+		summarizeBy: none
+		sourceColumn: appliance
+
+	column category
+		dataType: string
+		lineageTag: 05968397-e83f-5459-aa53-b1f1eeae1051
+		summarizeBy: none
+		sourceColumn: category
+
+	column idle_w
+		dataType: int64
+		formatString: #,##0
+		lineageTag: ea7c5cdf-4618-5db7-9d18-af9336766681
+		summarizeBy: none
+		sourceColumn: idle_w
+
+	column idle_state
+		dataType: string
+		lineageTag: 0a5d3a8f-f0ff-5f33-9080-5427d07e5a68
+		summarizeBy: none
+		sourceColumn: idle_state
+
+	column max_channel_w
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 4751cea4-0447-58a3-a2db-3acadfdc375f
+		summarizeBy: none
+		sourceColumn: max_channel_w
+
+	partition DimAppliance = m
+		mode: import
+		source =
+				let
+				    Folder = Text.TrimEnd(SnapshotFolder, "\"),
+				    Result = if DataSourceMode = "MySQL" then
+				        let
+				            Db = MySQL.Database(MySqlServer, MySqlDatabase, [ReturnSingleDatabase=true]),
+				            Query = Value.NativeQuery(Db, "SELECT a.appliance, MAX(a.category) AS category, MAX(a.idle_w) AS idle_w, MAX(a.idle_state) AS idle_state, MAX(a.max_input_w) AS max_channel_w FROM appliances a JOIN active_run r ON r.slot_id = 1 AND r.run_id = a.run_id GROUP BY a.appliance"),
+				            Typed = Table.TransformColumnTypes(Query, {{"appliance", type text}, {"category", type text}, {"idle_w", Int64.Type}, {"idle_state", type text}, {"max_channel_w", Int64.Type}}, "en-US")
+				        in
+				            Typed
+				    else
+				        let
+				            Csv = Table.PromoteHeaders(Csv.Document(File.Contents(Folder & "\appliances.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]), [PromoteAllScalars=true]),
+				            Typed = Table.TransformColumnTypes(Csv, {{"appliance", type text}, {"category", type text}, {"idle_w", Int64.Type}, {"idle_state", type text}, {"max_input_w", Int64.Type}}, "en-US"),
+				            Grouped = Table.Group(Typed, {"appliance"}, {{"category", each List.First([category]), type text}, {"idle_w", each List.Max([idle_w]), Int64.Type}, {"idle_state", each List.First([idle_state]), type text}, {"max_channel_w", each List.Max([max_input_w]), Int64.Type}})
+				        in
+				            Grouped
+				in
+				    Result
+
+	annotation PBI_ResultType = Table
+

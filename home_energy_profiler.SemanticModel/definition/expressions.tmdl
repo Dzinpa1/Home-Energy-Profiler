@@ -1,0 +1,28 @@
+expression DataSourceMode = "CSV" meta [IsParameterQuery=true, List={"CSV", "MySQL"}, DefaultValue="CSV", Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 884421d0-f925-588a-81be-657a2f89df18
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+expression SnapshotFolder = "C:\Users\HP\Downloads\Home-Energy-Profiler\snapshot" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 4a0a1149-92b4-5bc4-931f-5d608ae7111f
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+expression MySqlServer = "localhost" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: a527f56f-b41b-50b0-9cdd-ac415bc3e2ea
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
+expression MySqlDatabase = "home_energy" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 021f3f69-8e27-53d4-af8c-a7225473f69c
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+

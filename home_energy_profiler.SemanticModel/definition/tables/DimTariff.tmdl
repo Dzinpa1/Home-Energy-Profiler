@@ -1,0 +1,84 @@
+table DimTariff
+	lineageTag: 1b532433-4435-5c53-bc02-062c9a27e3aa
+
+	column effective_from
+		dataType: dateTime
+		formatString: dd MMM yyyy
+		lineageTag: 8b4d8792-caf7-58e8-800b-d4850e4b7725
+		summarizeBy: none
+		sourceColumn: effective_from
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column lifeline_rate
+		dataType: double
+		formatString: 0.000000
+		lineageTag: 21e22e4c-6421-530b-aa7d-997f201ebc60
+		summarizeBy: none
+		sourceColumn: lifeline_rate
+
+	column standard_rate
+		dataType: double
+		formatString: 0.000000
+		lineageTag: d06c745c-da43-5690-b696-d0e22892f938
+		summarizeBy: none
+		sourceColumn: standard_rate
+
+	column excess_rate
+		dataType: double
+		formatString: 0.000000
+		lineageTag: da819974-3388-5651-9291-3edf86e31cfd
+		summarizeBy: none
+		sourceColumn: excess_rate
+
+	column lifeline_fee
+		dataType: double
+		formatString: 0.00
+		lineageTag: 8b876676-f2d4-59e4-8bc2-4bbf604cfb33
+		summarizeBy: none
+		sourceColumn: lifeline_fee
+
+	column residential_fee
+		dataType: double
+		formatString: 0.000000
+		lineageTag: 2b0bd473-0543-51f4-b7f0-e1302b7d1a7a
+		summarizeBy: none
+		sourceColumn: residential_fee
+
+	column lighting_fraction
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 8d53837e-405b-5fe5-a3ac-878ae881942e
+		summarizeBy: none
+		sourceColumn: lighting_fraction
+
+	column electrification_fraction
+		dataType: double
+		formatString: 0.0%
+		lineageTag: ec1c155a-052b-5088-afa1-c9625b7e2039
+		summarizeBy: none
+		sourceColumn: electrification_fraction
+
+	partition DimTariff = m
+		mode: import
+		source =
+				let
+				    Folder = Text.TrimEnd(SnapshotFolder, "\"),
+				    Raw = if DataSourceMode = "MySQL" then
+				        let
+				            Db = MySQL.Database(MySqlServer, MySqlDatabase, [ReturnSingleDatabase=true]),
+				            Query = Value.NativeQuery(Db, "SELECT t.effective_from, t.lifeline_rate, t.standard_rate, t.excess_rate, t.lifeline_fee, t.residential_fee, t.lighting_fraction, t.electrification_fraction FROM electricity_tariffs t JOIN active_run r ON r.slot_id = 1 AND r.run_id = t.run_id")
+				        in
+				            Query
+				    else
+				        let
+				            Csv = Table.PromoteHeaders(Csv.Document(File.Contents(Folder & "\electricity_tariffs.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]), [PromoteAllScalars=true]),
+				            Selected = Table.SelectColumns(Csv, {"effective_from", "lifeline_rate", "standard_rate", "excess_rate", "lifeline_fee", "residential_fee", "lighting_fraction", "electrification_fraction"})
+				        in
+				            Selected,
+				    Typed = Table.TransformColumnTypes(Raw, {{"effective_from", type date}, {"lifeline_rate", type number}, {"standard_rate", type number}, {"excess_rate", type number}, {"lifeline_fee", type number}, {"residential_fee", type number}, {"lighting_fraction", type number}, {"electrification_fraction", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

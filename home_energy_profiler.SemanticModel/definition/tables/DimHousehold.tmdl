@@ -1,0 +1,59 @@
+table DimHousehold
+	lineageTag: 9655ef0a-b7b1-5cec-9fdd-3122df8107df
+
+	column home_id
+		dataType: string
+		isKey
+		lineageTag: 3c4d583a-8912-57ef-ac32-eb9f6de5c0dd
+		summarizeBy: none
+		sourceColumn: home_id
+
+	column occupants
+		dataType: int64
+		formatString: 0
+		lineageTag: d8966eac-4a8a-50f8-a951-14948c328d78
+		summarizeBy: none
+		sourceColumn: occupants
+
+	column location_label
+		dataType: string
+		lineageTag: 1dab6366-33dc-5ff7-969a-e4ee65605e2e
+		summarizeBy: none
+		sourceColumn: location_label
+
+	column timezone_name
+		dataType: string
+		lineageTag: ef58f0c1-0eb9-51a2-9547-efbff0204c5f
+		summarizeBy: none
+		sourceColumn: timezone_name
+
+	column household_label
+		dataType: string
+		lineageTag: 67d37bbe-6c22-5ab7-bfb8-9f8ba13491ed
+		summarizeBy: none
+		sourceColumn: household_label
+
+	partition DimHousehold = m
+		mode: import
+		source =
+				let
+				    Folder = Text.TrimEnd(SnapshotFolder, "\"),
+				    Raw = if DataSourceMode = "MySQL" then
+				        let
+				            Db = MySQL.Database(MySqlServer, MySqlDatabase, [ReturnSingleDatabase=true]),
+				            Query = Value.NativeQuery(Db, "SELECT h.home_id, h.occupants, h.location_label, h.timezone_name FROM households h JOIN active_run r ON r.slot_id = 1 AND r.run_id = h.run_id")
+				        in
+				            Query
+				    else
+				        let
+				            Csv = Table.PromoteHeaders(Csv.Document(File.Contents(Folder & "\households.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]), [PromoteAllScalars=true]),
+				            Selected = Table.SelectColumns(Csv, {"home_id", "occupants", "location_label", "timezone_name"})
+				        in
+				            Selected,
+				    Typed = Table.TransformColumnTypes(Raw, {{"home_id", type text}, {"occupants", Int64.Type}, {"location_label", type text}, {"timezone_name", type text}}, "en-US"),
+				    WithLabel = Table.AddColumn(Typed, "household_label", each [home_id] & " (" & Number.ToText([occupants]) & " occupants)", type text)
+				in
+				    WithLabel
+
+	annotation PBI_ResultType = Table
+
