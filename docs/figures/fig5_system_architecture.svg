@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="980" height="415" viewBox="0 0 980 415" role="img" aria-label="Home Energy Profiler end-to-end architecture and multi-grain Star Schema">
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="415" viewBox="0 0 980 415" role="img" aria-label="Home Energy Profiler project architecture and Power BI Star Schema">
 <style>
   .title { font: 700 16px/1.2 Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif; fill: #142137; }
   .sub { font: 400 11.5px/1.3 Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif; fill: #596779; }
@@ -10,8 +10,8 @@
   .note { font: 400 9.5px/1.3 Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif; fill: #596779; }
 </style>
 <rect width="980" height="415" rx="12" fill="#FFFFFF" stroke="#E5ECF4" stroke-width="1"/>
-<text x="24" y="30" class="title">End-to-End Architecture: Minute-Level Simulation to Multi-Grain Star Schema &amp; Dual Delivery</text>
-<text x="24" y="48" class="sub">Four decoupled layers enforce exact integer watt-minute conservation, multi-grain meter/appliance isolation, and byte-exact verification.</text>
+<text x="24" y="30" class="title">Project Architecture: From Python Simulation to Power BI &amp; Live Web Dashboard</text>
+<text x="24" y="48" class="sub">Four clean layers keep whole-home meters separate from appliance readings, avoid rounding drift, and verify every total.</text>
 <rect x="24" y="68" width="210" height="310" rx="12" fill="#F8FAFD" stroke="#E5ECF4" stroke-width="1.2"/>
 <rect x="24" y="68" width="210" height="28" rx="12" fill="#E4F2FF"/>
 <rect x="24" y="84" width="210" height="12" fill="#E4F2FF"/>
@@ -40,34 +40,34 @@
 <text x="46" y="251" class="note">May 3, Jul 1, Oct 1 updates</text>
 <text x="46" y="264" class="note">5% levies + GHS 10.73 fee</text>
 <rect x="36" y="292" width="186" height="74" rx="8" fill="#FFFFFF" stroke="#0BAC94" stroke-width="1.1"/>
-<text x="46" y="309" class="lbl" fill="#142137">Dual-Grain Metering</text>
+<text x="46" y="309" class="lbl" fill="#142137">Separate Meter &amp; Device Data</text>
 <text x="46" y="324" class="note">Whole-home meter (105,120)</text>
-<text x="46" y="337" class="note">Sub-meter sensors (700,800)</text>
-<text x="46" y="350" class="note">Isolates unmonitored load</text>
+<text x="46" y="337" class="note">Appliance sensors (700,800)</text>
+<text x="46" y="350" class="note">Tracks unmonitored load</text>
 <rect x="272" y="108" width="191" height="98" rx="8" fill="#FFFFFF" stroke="#0BAC94" stroke-width="1.1"/>
-<text x="282" y="125" class="lbl" fill="#142137">Normalized MySQL (home_energy)</text>
+<text x="282" y="125" class="lbl" fill="#142137">MySQL Database (home_energy)</text>
 <text x="282" y="140" class="note">simulation_runs, households</text>
 <text x="282" y="153" class="note">appliances, meter_readings</text>
 <text x="282" y="166" class="note">sensor_readings, monthly_bills</text>
-<text x="282" y="179" class="note">Active-run views &amp; DDL guard</text>
+<text x="282" y="179" class="note">Active-run views &amp; safety checks</text>
 <text x="282" y="192" class="note">0 balance errors / 105,120 rows</text>
 <rect x="272" y="218" width="191" height="74" rx="8" fill="#FFFFFF" stroke="#1688DB" stroke-width="1.1"/>
 <text x="282" y="235" class="lbl" fill="#142137">Offline CSV Snapshot</text>
 <text x="282" y="250" class="note">snapshot/*.csv (run 59addeae)</text>
-<text x="282" y="263" class="note">Byte-identical to MySQL export</text>
-<text x="282" y="276" class="note">Zero-setup PBIP refresh mode</text>
+<text x="282" y="263" class="note">Identical to MySQL export</text>
+<text x="282" y="276" class="note">Refresh Power BI with no DB</text>
 <rect x="272" y="304" width="191" height="62" rx="8" fill="#FFFFFF" stroke="#596779" stroke-width="1.1"/>
 <text x="282" y="321" class="lbl" fill="#142137">Stage 3 Analysis &amp; SQL</text>
 <text x="282" y="336" class="note">stage3.sql + analyse.py</text>
 <text x="282" y="349" class="note">12 Q&amp;A CSVs + crosscheck.py</text>
 <rect x="513" y="108" width="216" height="86" rx="8" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.1"/>
-<text x="523" y="125" class="lbl" fill="#142137">Dimensions (1:* Single-Dir)</text>
-<text x="523" y="140" class="note">DimDate (Official Date Table)</text>
+<text x="523" y="125" class="lbl" fill="#142137">Dimensions (1:* Relationships)</text>
+<text x="523" y="140" class="note">DimDate (Marked Date Table)</text>
 <text x="523" y="153" class="note">Hour (00–23) · DimHousehold</text>
 <text x="523" y="166" class="note">DimAppliance · DimTariff</text>
 <text x="523" y="179" class="note">Auto Date/Time OFF</text>
 <rect x="513" y="206" width="216" height="80" rx="8" fill="#FFFFFF" stroke="#1688DB" stroke-width="1.1"/>
-<text x="523" y="223" class="lbl" fill="#142137">Multi-Grain Facts (No Double-Count)</text>
+<text x="523" y="223" class="lbl" fill="#142137">Fact Tables (No Double-Count)</text>
 <text x="523" y="238" class="note">FactMeterReadings (105,120)</text>
 <text x="523" y="251" class="note">FactSensorReadings (700,800)</text>
 <text x="523" y="264" class="note">FactMonthlyBills (36 rows)</text>
@@ -83,15 +83,15 @@
 <text x="789" y="166" class="note">Synced slicers &amp; bookmarks</text>
 <text x="789" y="179" class="note">Drillthrough + Tooltips</text>
 <rect x="779" y="206" width="165" height="74" rx="8" fill="#FFFFFF" stroke="#1688DB" stroke-width="1.1"/>
-<text x="789" y="223" class="lbl" fill="#142137">Standalone HTML Mirror</text>
+<text x="789" y="223" class="lbl" fill="#142137">Live Web Dashboard</text>
 <text x="789" y="238" class="note">home-energy-profiler.html</text>
-<text x="789" y="251" class="note">0 external deps · GitHub Pages</text>
-<text x="789" y="264" class="note">1:1 KPI &amp; visual parity</text>
+<text x="789" y="251" class="note">Hosted on GitHub Pages</text>
+<text x="789" y="264" class="note">Matches Power BI numbers</text>
 <rect x="779" y="292" width="165" height="74" rx="8" fill="#FFFFFF" stroke="#0BAC94" stroke-width="1.1"/>
-<text x="789" y="309" class="lbl" fill="#142137">Verification Harness</text>
+<text x="789" y="309" class="lbl" fill="#142137">Automated Checks</text>
 <text x="789" y="324" class="note">8/8 unit tests PASS</text>
 <text x="789" y="337" class="note">verify_data.py PASS</text>
-<text x="789" y="350" class="note">SQL ↔ Python ↔ BI exact</text>
+<text x="789" y="350" class="note">SQL, Python &amp; BI match</text>
 <line x1="234" y1="152" x2="254" y2="152" stroke="#15253C" stroke-width="1.8"/><polygon points="260,152 252,147.5 252,156.5" fill="#15253C"/>
 <line x1="234" y1="255" x2="254" y2="255" stroke="#15253C" stroke-width="1.8"/><polygon points="260,255 252,250.5 252,259.5" fill="#15253C"/>
 <line x1="475" y1="165" x2="495" y2="165" stroke="#15253C" stroke-width="1.8"/><polygon points="501,165 493,160.5 493,169.5" fill="#15253C"/>
@@ -99,5 +99,5 @@
 <line x1="741" y1="152" x2="761" y2="152" stroke="#15253C" stroke-width="1.8"/><polygon points="767,152 759,147.5 759,156.5" fill="#15253C"/>
 <line x1="741" y1="245" x2="761" y2="245" stroke="#15253C" stroke-width="1.8"/><polygon points="767,245 759,240.5 759,249.5" fill="#15253C"/>
 <line x1="741" y1="330" x2="761" y2="330" stroke="#15253C" stroke-width="1.8"/><polygon points="767,330 759,325.5 759,334.5" fill="#15253C"/>
-<text x="24" y="403" class="note">Architecture reflects production GitHub state (commit 043600f): PBIP TMDL compatibilityLevel 1606, 14 tables, 9 relationships, 76 DAX measures.</text>
+<text x="24" y="403" class="note">Power BI Project (PBIP / TMDL): 14 tables, 9 relationships, 76 DAX measures, plus a live HTML version on GitHub Pages.</text>
 </svg>

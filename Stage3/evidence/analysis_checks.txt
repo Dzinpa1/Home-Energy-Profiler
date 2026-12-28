@@ -1,2 +1,0 @@
-PASS  105,120 household intervals, 700,800 appliance readings, 36 repriced months.
-Three homes, 1095 days, 14 high days to review. Estimates for synthetic households only.
