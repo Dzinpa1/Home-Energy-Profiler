@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="415" viewBox="0 0 980 415" role="img" aria-label="Home Energy Profiler end-to-end architecture and multi-grain Star Schema">
+<style>
+  .title { font: 700 16px/1.2 Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif; fill: #142137; }
+  .sub { font: 400 11.5px/1.3 Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif; fill: #596779; }
+  .ptitle { font: 700 13px/1.2 Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif; fill: #142137; }
+  .lbl { font: 600 10.5px/1.2 Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif; fill: #202431; }
+  .axis { font: 400 10px/1.2 Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif; fill: #596779; }
+  .val { font: 700 10px/1.2 Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif; fill: #142137; }
+  .badge { font: 700 10px/1.1 Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif; }
+  .note { font: 400 9.5px/1.3 Segoe UI, -apple-system, BlinkMacSystemFont, Arial, sans-serif; fill: #596779; }
+</style>
+<rect width="980" height="415" rx="12" fill="#FFFFFF" stroke="#E5ECF4" stroke-width="1"/>
+<text x="24" y="30" class="title">End-to-End Architecture: Minute-Level Simulation to Multi-Grain Star Schema &amp; Dual Delivery</text>
+<text x="24" y="48" class="sub">Four decoupled layers enforce exact integer watt-minute conservation, multi-grain meter/appliance isolation, and byte-exact verification.</text>
+<rect x="24" y="68" width="210" height="310" rx="12" fill="#F8FAFD" stroke="#E5ECF4" stroke-width="1.2"/>
+<rect x="24" y="68" width="210" height="28" rx="12" fill="#E4F2FF"/>
+<rect x="24" y="84" width="210" height="12" fill="#E4F2FF"/>
+<text x="129.0" y="86" text-anchor="middle" class="badge" fill="#1688DB">1. DATA GENERATION</text>
+<rect x="260" y="68" width="215" height="310" rx="12" fill="#F8FAFD" stroke="#E5ECF4" stroke-width="1.2"/>
+<rect x="260" y="68" width="215" height="28" rx="12" fill="#E8F8F5"/>
+<rect x="260" y="84" width="215" height="12" fill="#E8F8F5"/>
+<text x="367.5" y="86" text-anchor="middle" class="badge" fill="#0BAC94">2. STORAGE & SQL</text>
+<rect x="501" y="68" width="240" height="310" rx="12" fill="#F8FAFD" stroke="#E5ECF4" stroke-width="1.2"/>
+<rect x="501" y="68" width="240" height="28" rx="12" fill="#EEF2FF"/>
+<rect x="501" y="84" width="240" height="12" fill="#EEF2FF"/>
+<text x="621.0" y="86" text-anchor="middle" class="badge" fill="#4F46E5">3. STAR SCHEMA (PBIP)</text>
+<rect x="767" y="68" width="189" height="310" rx="12" fill="#F8FAFD" stroke="#E5ECF4" stroke-width="1.2"/>
+<rect x="767" y="68" width="189" height="28" rx="12" fill="#FFF5EB"/>
+<rect x="767" y="84" width="189" height="12" fill="#FFF5EB"/>
+<text x="861.5" y="86" text-anchor="middle" class="badge" fill="#E99B27">4. DELIVERY & QA</text>
+<rect x="36" y="108" width="186" height="86" rx="8" fill="#FFFFFF" stroke="#1688DB" stroke-width="1.1"/>
+<text x="46" y="125" class="lbl" fill="#142137">sensor_simulator.py</text>
+<text x="46" y="140" class="note">Seed 42 · Tema, Ghana (GMT)</text>
+<text x="46" y="153" class="note">3 homes · 20 channels · 365 d</text>
+<text x="46" y="166" class="note">Exact integer watt-minutes</text>
+<text x="46" y="179" class="note">41 simulated ECG outages</text>
+<rect x="36" y="206" width="186" height="74" rx="8" fill="#FFFFFF" stroke="#E7684A" stroke-width="1.1"/>
+<text x="46" y="223" class="lbl" fill="#142137">2025 PURC Tariff Engine</text>
+<text x="46" y="238" class="note">Stepped 0–300 / 301+ kWh</text>
+<text x="46" y="251" class="note">May 3, Jul 1, Oct 1 updates</text>
+<text x="46" y="264" class="note">5% levies + GHS 10.73 fee</text>
+<rect x="36" y="292" width="186" height="74" rx="8" fill="#FFFFFF" stroke="#0BAC94" stroke-width="1.1"/>
+<text x="46" y="309" class="lbl" fill="#142137">Dual-Grain Metering</text>
+<text x="46" y="324" class="note">Whole-home meter (105,120)</text>
+<text x="46" y="337" class="note">Sub-meter sensors (700,800)</text>
+<text x="46" y="350" class="note">Isolates unmonitored load</text>
+<rect x="272" y="108" width="191" height="98" rx="8" fill="#FFFFFF" stroke="#0BAC94" stroke-width="1.1"/>
+<text x="282" y="125" class="lbl" fill="#142137">Normalized MySQL (home_energy)</text>
+<text x="282" y="140" class="note">simulation_runs, households</text>
+<text x="282" y="153" class="note">appliances, meter_readings</text>
+<text x="282" y="166" class="note">sensor_readings, monthly_bills</text>
+<text x="282" y="179" class="note">Active-run views &amp; DDL guard</text>
+<text x="282" y="192" class="note">0 balance errors / 105,120 rows</text>
+<rect x="272" y="218" width="191" height="74" rx="8" fill="#FFFFFF" stroke="#1688DB" stroke-width="1.1"/>
+<text x="282" y="235" class="lbl" fill="#142137">Offline CSV Snapshot</text>
+<text x="282" y="250" class="note">snapshot/*.csv (run 59addeae)</text>
+<text x="282" y="263" class="note">Byte-identical to MySQL export</text>
+<text x="282" y="276" class="note">Zero-setup PBIP refresh mode</text>
+<rect x="272" y="304" width="191" height="62" rx="8" fill="#FFFFFF" stroke="#596779" stroke-width="1.1"/>
+<text x="282" y="321" class="lbl" fill="#142137">Stage 3 Analysis &amp; SQL</text>
+<text x="282" y="336" class="note">stage3.sql + analyse.py</text>
+<text x="282" y="349" class="note">12 Q&amp;A CSVs + crosscheck.py</text>
+<rect x="513" y="108" width="216" height="86" rx="8" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.1"/>
+<text x="523" y="125" class="lbl" fill="#142137">Dimensions (1:* Single-Dir)</text>
+<text x="523" y="140" class="note">DimDate (Official Date Table)</text>
+<text x="523" y="153" class="note">Hour (00–23) · DimHousehold</text>
+<text x="523" y="166" class="note">DimAppliance · DimTariff</text>
+<text x="523" y="179" class="note">Auto Date/Time OFF</text>
+<rect x="513" y="206" width="216" height="80" rx="8" fill="#FFFFFF" stroke="#1688DB" stroke-width="1.1"/>
+<text x="523" y="223" class="lbl" fill="#142137">Multi-Grain Facts (No Double-Count)</text>
+<text x="523" y="238" class="note">FactMeterReadings (105,120)</text>
+<text x="523" y="251" class="note">FactSensorReadings (700,800)</text>
+<text x="523" y="264" class="note">FactMonthlyBills (36 rows)</text>
+<rect x="513" y="298" width="216" height="68" rx="8" fill="#F2F6FB" stroke="#15253C" stroke-width="1.1"/>
+<text x="523" y="315" class="lbl" fill="#15253C">_Measures &amp; Parameters</text>
+<text x="523" y="330" class="note">76 DAX measures (5 folders)</text>
+<text x="523" y="343" class="note">DataSourceMode: CSV | MySQL</text>
+<text x="523" y="356" class="note">5 UI helper tables</text>
+<rect x="779" y="108" width="165" height="86" rx="8" fill="#FFFFFF" stroke="#E99B27" stroke-width="1.1"/>
+<text x="789" y="125" class="lbl" fill="#142137">Power BI (PBIR + Deneb)</text>
+<text x="789" y="140" class="note">Harbour theme (6 pages)</text>
+<text x="789" y="153" class="note">12 custom Vega v5 visuals</text>
+<text x="789" y="166" class="note">Synced slicers &amp; bookmarks</text>
+<text x="789" y="179" class="note">Drillthrough + Tooltips</text>
+<rect x="779" y="206" width="165" height="74" rx="8" fill="#FFFFFF" stroke="#1688DB" stroke-width="1.1"/>
+<text x="789" y="223" class="lbl" fill="#142137">Standalone HTML Mirror</text>
+<text x="789" y="238" class="note">home-energy-profiler.html</text>
+<text x="789" y="251" class="note">0 external deps · GitHub Pages</text>
+<text x="789" y="264" class="note">1:1 KPI &amp; visual parity</text>
+<rect x="779" y="292" width="165" height="74" rx="8" fill="#FFFFFF" stroke="#0BAC94" stroke-width="1.1"/>
+<text x="789" y="309" class="lbl" fill="#142137">Verification Harness</text>
+<text x="789" y="324" class="note">8/8 unit tests PASS</text>
+<text x="789" y="337" class="note">verify_data.py PASS</text>
+<text x="789" y="350" class="note">SQL ↔ Python ↔ BI exact</text>
+<line x1="234" y1="152" x2="254" y2="152" stroke="#15253C" stroke-width="1.8"/><polygon points="260,152 252,147.5 252,156.5" fill="#15253C"/>
+<line x1="234" y1="255" x2="254" y2="255" stroke="#15253C" stroke-width="1.8"/><polygon points="260,255 252,250.5 252,259.5" fill="#15253C"/>
+<line x1="475" y1="165" x2="495" y2="165" stroke="#15253C" stroke-width="1.8"/><polygon points="501,165 493,160.5 493,169.5" fill="#15253C"/>
+<line x1="475" y1="255" x2="495" y2="255" stroke="#15253C" stroke-width="1.8"/><polygon points="501,255 493,250.5 493,259.5" fill="#15253C"/>
+<line x1="741" y1="152" x2="761" y2="152" stroke="#15253C" stroke-width="1.8"/><polygon points="767,152 759,147.5 759,156.5" fill="#15253C"/>
+<line x1="741" y1="245" x2="761" y2="245" stroke="#15253C" stroke-width="1.8"/><polygon points="767,245 759,240.5 759,249.5" fill="#15253C"/>
+<line x1="741" y1="330" x2="761" y2="330" stroke="#15253C" stroke-width="1.8"/><polygon points="767,330 759,325.5 759,334.5" fill="#15253C"/>
+<text x="24" y="403" class="note">Architecture reflects production GitHub state (commit 043600f): PBIP TMDL compatibilityLevel 1606, 14 tables, 9 relationships, 76 DAX measures.</text>
+</svg>

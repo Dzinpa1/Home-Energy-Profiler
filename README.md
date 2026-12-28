@@ -6,6 +6,17 @@ An end-to-end residential electricity analytics project modelling **3 synthetic 
 
 > **Scope note:** All meter and appliance records are synthetic (seed `42`, Africa/Accra GMT). No private customer data or actual ECG records are included. See [MODEL.md](MODEL.md) for cited PURC tariff sources and modelling assumptions.
 
+## Live Dashboard
+
+**[Open the interactive dashboard](https://dzinpa1.github.io/Home-Energy-Profiler/)** - no login or Power BI licence needed; works on desktop and mobile.
+
+## Documentation & Reports
+
+| Audience | GitHub Markdown | Printable PDF |
+|---|---|---|
+| **Hiring Managers & Recruiters** *(2-page executive brief)* | [docs/CASE_STUDY.md](docs/CASE_STUDY.md) | [Home_Energy_Profiler_Case_Study.pdf](docs/Home_Energy_Profiler_Case_Study.pdf) |
+| **Engineers & Technical Reviewers** *(6-section full technical report)* | [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) | [Home_Energy_Profiler_Technical_Report.pdf](docs/Home_Energy_Profiler_Technical_Report.pdf) |
+
 ---
 
 ## Headline Findings (2025 Default Run)
@@ -93,6 +104,7 @@ python Stage3/analyse.py --out analysis_check
 | Path | Purpose |
 |---|---|
 | [home-energy-profiler.html](home-energy-profiler.html) | Self-contained interactive HTML mirror of the Harbour Power BI dashboard (zero external dependencies) |
+| [docs/](docs/) | Executive Case Study, 6-section Technical Report (Markdown + PDF), and vector Harbour figures (`docs/figures/`) |
 | [home_energy_profiler.pbip](home_energy_profiler.pbip) | Power BI Project entry point |
 | [home_energy_profiler.SemanticModel/](home_energy_profiler.SemanticModel/) | TMDL Star Schema (14 tables, 76 measures, 9 relationships, M parameters) |
 | [home_energy_profiler.Report/](home_energy_profiler.Report/) | PBIR report (6 pages, 12 Vega v5 Deneb visuals, bookmarks, drillthrough) |

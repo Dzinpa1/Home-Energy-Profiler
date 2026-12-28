@@ -49,7 +49,7 @@
                       "fontSize": "15px",
                       "color": "#596779"
                     },
-                    "value": "• Equipment profiles plot Peak and Mean watts on separate scales so low-watt loads stay clear."
+                    "value": "• Equipment profiles show typical hourly power (W) with the busiest hour highlighted and 15-min peak bursts in tooltips."
                   }
                 ],
                 "horizontalTextAlignment": "left"

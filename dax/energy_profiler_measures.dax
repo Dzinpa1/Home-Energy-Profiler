@@ -326,7 +326,7 @@ VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
 VAR S = SELECTEDVALUE ( FactSensorReadings[usage_state] )
 RETURN
     IF (
-        ValidFlag = 0,
+        NOT ISBLANK ( ValidFlag ) && ValidFlag = 0,
         "#AD344B",
         SWITCH (
             S,
@@ -343,7 +343,7 @@ VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
 VAR S = SELECTEDVALUE ( FactSensorReadings[usage_state] )
 RETURN
     IF (
-        ValidFlag = 0,
+        NOT ISBLANK ( ValidFlag ) && ValidFlag = 0,
         "#FCE7EE",
         SWITCH (
             S,
@@ -356,8 +356,14 @@ RETURN
     )
 
 Status badge =
+VAR HasRows = [Reading Count] > 0
 VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
-VAR S = IF ( ValidFlag = 0, "Sensor Error", SELECTEDVALUE ( FactSensorReadings[usage_state] ) )
+VAR S =
+    IF (
+        NOT HasRows,
+        BLANK (),
+        IF ( NOT ISBLANK ( ValidFlag ) && ValidFlag = 0, "Sensor Error", SELECTEDVALUE ( FactSensorReadings[usage_state] ) )
+    )
 VAR F = SUBSTITUTE ( [Reading colour], "#", "%23" )
 VAR B = SUBSTITUTE ( [Reading fill], "#", "%23" )
 RETURN
@@ -367,30 +373,36 @@ RETURN
     )
 
 Log match =
+VAR HasRows = [Reading Count] > 0
 VAR Wanted = SELECTEDVALUE ( 'Log view'[Category], "All" )
 VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
 VAR S = SELECTEDVALUE ( FactSensorReadings[usage_state] )
 VAR W = MAX ( FactSensorReadings[watts] )
-VAR IsError = ( ValidFlag = 0 )
-VAR IsOutage = ( S = "Supply interrupted" )
-VAR IsHighLoad = ( ValidFlag = 1 && W >= [High Load Threshold Watts] )
+VAR IsError = ( HasRows && NOT ISBLANK ( ValidFlag ) && ValidFlag = 0 )
+VAR IsOutage = ( HasRows && S = "Supply interrupted" )
+VAR IsHighLoad = ( HasRows && ValidFlag = 1 && W >= [High Load Threshold Watts] )
 RETURN
     IF (
-        ( Wanted = "All" && ( IsError || IsOutage || IsHighLoad ) )
-            || ( Wanted = "High Load" && IsHighLoad )
-            || ( Wanted = "Outages" && IsOutage )
-            || ( Wanted = "Errors" && IsError ),
+        HasRows
+            && (
+                ( Wanted = "All" && ( IsError || IsOutage || IsHighLoad ) )
+                    || ( Wanted = "High Load" && IsHighLoad )
+                    || ( Wanted = "Outages" && IsOutage )
+                    || ( Wanted = "Errors" && IsError )
+            ),
         1
     )
 
 Log badge =
+VAR HasRows = [Reading Count] > 0
 VAR ValidFlag = MIN ( FactSensorReadings[is_valid_reading] )
 VAR S = SELECTEDVALUE ( FactSensorReadings[usage_state] )
 VAR W = MAX ( FactSensorReadings[watts] )
 VAR Label =
     SWITCH (
         TRUE (),
-        ValidFlag = 0, "Sensor Error",
+        NOT HasRows, BLANK (),
+        NOT ISBLANK ( ValidFlag ) && ValidFlag = 0, "Sensor Error",
         S = "Supply interrupted", "Supply outage",
         W >= [High Load Threshold Watts], "High Load",
         S
@@ -413,7 +425,7 @@ VAR B =
     )
 RETURN
     IF (
-        [Log match] = 1,
+        [Log match] = 1 && NOT ISBLANK ( Label ),
         "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='152' height='24' viewBox='0 0 152 24'><rect x='0' y='0' width='150' height='24' rx='12' fill='" & B & "'/><circle cx='12' cy='12' r='3' fill='" & F & "'/><text x='22' y='17' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & F & "'>" & Label & "</text></svg>"
     )
 
@@ -469,7 +481,7 @@ VAR H = [Selected clock hour]
 RETURN
     IF (
         ISBLANK ( H ),
-        "All hours   /   Compare peak and mean power across 24 hours on separate scales.",
+        "All hours   /   Typical hourly power across the day. Hover any bar to see its 15-minute peak.",
         FORMAT ( H, "00" ) & ":00–" & FORMAT ( H, "00" ) & ":59   /   Recent days at this hour. Choose All hours for the full profile."
     )
 

@@ -326,9 +326,29 @@ h1,h2,h3,p{margin:0}
 .kpi4-card .kpi-val{font-size:clamp(24px,2.1vw,32px);margin-top:4px}
 
 .eq-mid{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(300px,1fr);gap:var(--gap)}
-.dg-bot{display:grid;grid-template-columns:minmax(290px,365px) minmax(0,1fr);gap:var(--gap)}
-.dg-bot .rank-list{justify-content:flex-start;margin-top:12px;gap:8px;flex:0 0 auto}
-.sb-note{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mut);line-height:1.45}
+.dg-bot{display:grid;grid-template-columns:minmax(330px,410px) minmax(0,1fr);gap:var(--gap)}
+.sb-donut-wrap{display:flex;align-items:center;gap:14px;margin:10px 0 8px;flex:1}
+.sb-ring{flex:0 0 124px;height:124px}
+.sb-ring svg{width:100%;height:100%;display:block}
+.sb-cards{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.sb-card{
+  background:#F8FBFF;border:1px solid #E6EFF8;border-radius:11px;
+  padding:8px 11px;display:flex;align-items:center;gap:9px;
+  cursor:pointer;transition:background .13s,border-color .13s;
+}
+.sb-card:hover{background:#EEF6FF;border-color:#C5DDF5}
+.sb-bar{width:4px;height:30px;border-radius:3px;flex:none}
+.sb-meta{flex:1;min-width:0}
+.sb-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:2px}
+.sb-name{font-size:13px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-ghs{font-size:13.5px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.sb-subrow{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.sb-kwh{font-size:11.5px;color:var(--muted2)}
+.sb-pct{font-size:11px;font-weight:600;padding:1.5px 7.5px;border-radius:99px;font-variant-numeric:tabular-nums}
+.sb-foot{
+  margin-top:auto;padding-top:8px;border-top:1px solid var(--line);
+  font-size:11px;color:#6E7E94;display:flex;justify-content:space-between;gap:8px;
+}
 .mob-only{display:none}
 
 /* 5-State HTML Table (Equipment & Appliance Detail) */
@@ -625,6 +645,7 @@ function queryOverview(){
   const byState = [0,0,0,0,0];
   let totalReadings=0, validReadings=0, standbyGhs=0, standbyKwh=0, allocTotal=0, highLoad=0, errCount=0;
   const standbyByApp = new Map();
+  const standbyKwhByApp = new Map();
 
   for(const r of DB.appMonthState){
     const [hi, m, ai, si, cnt, kwh, sbKwh, alloc, sbGhs, actCnt, sumActW, valCnt, sumValW, maxW, hiCnt, errCnt] = r;
@@ -636,7 +657,10 @@ function queryOverview(){
     highLoad += hiCnt; errCount += errCnt;
     byState[si] += alloc;
     byApp.set(ai, (byApp.get(ai)||0) + alloc);
-    if(sbGhs > 0) standbyByApp.set(ai, (standbyByApp.get(ai)||0) + sbGhs);
+    if(sbGhs > 0){
+      standbyByApp.set(ai, (standbyByApp.get(ai)||0) + sbGhs);
+      standbyKwhByApp.set(ai, (standbyKwhByApp.get(ai)||0) + sbKwh);
+    }
     if(byMonth[m]){
       byMonth[m].appGhs += alloc;
       byMonth[m].appKwh += kwh;
@@ -665,7 +689,7 @@ function queryOverview(){
   const coveragePct = meterKwh > 0 ? monKwh / meterKwh : 0;
 
   const appRanked = [...byAppAll.entries()].filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([ai,v])=>({ai, name:DB.appliances[ai].name, amt:v}));
-  const sbRanked = [...standbyByApp.entries()].sort((a,b)=>b[1]-a[1]).map(([ai,v])=>({ai, name:DB.appliances[ai].name, amt:v}));
+  const sbRanked = [...standbyByApp.entries()].sort((a,b)=>b[1]-a[1]).map(([ai,v])=>({ai, name:DB.appliances[ai].name, amt:v, kwh:standbyKwhByApp.get(ai)||0}));
 
   return {
     homesCount: homesSet.size, monthKeys, daysCount,
@@ -956,6 +980,86 @@ function htmlApplianceRank(ranked, isStandby=false, selectedAi=null){
   }).join("")}</div>`;
 }
 
+function htmlStandbyDonut(ranked, totalGhs, totalKwh, billGhs){
+  if(!ranked.length){
+    return `<div style="display:grid;place-items:center;flex:1;color:#657188;padding:24px 0">No standby charges in this selection</div>`;
+  }
+  const palette = [
+    { stroke:"#DE8E17", pillBg:"#FFF3CF", pillFg:"#925500" },
+    { stroke:"#3E97E8", pillBg:"#E4F2FF", pillFg:"#176BBB" },
+    { stroke:"#10A492", pillBg:"#E0F7F1", pillFg:"#027967" },
+  ];
+  const tot = ranked.reduce((s,d)=>s+d.amt, 0);
+  const cx = 70, cy = 70, r = 52, circ = 2 * Math.PI * r;
+  const gapPx = ranked.length > 1 ? 21 : 0;
+  let offset = 0;
+
+  const arcs = ranked.map((d, idx) => {
+    const share = tot > 0 ? d.amt / tot : 0;
+    const rawLen = share * circ;
+    const segLen = ranked.length > 1 ? Math.max(4, rawLen - gapPx) : circ;
+    const col = palette[idx % palette.length];
+    const dashOffset = -(offset + (ranked.length > 1 ? gapPx * 0.5 : 0));
+    offset += rawLen;
+    const tip = JSON.stringify([
+      ["Appliance", d.name],
+      ["Standby Cost", `GHS ${fmt(d.amt,2)}`],
+      ["Standby Energy", `${fmt(d.kwh,1)} kWh`],
+      ["Share", `${fmt(share*100,1)}%`],
+      ["Tip", "Click to open Appliance detail"],
+    ]);
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col.stroke}" stroke-width="15"
+      stroke-dasharray="${segLen.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}"
+      stroke-linecap="${ranked.length>1?'round':'butt'}" transform="rotate(-90 ${cx} ${cy})"
+      style="cursor:pointer" data-app-bar="${d.ai}" data-tip='${tip}'/>`;
+  }).join("");
+
+  const cards = ranked.map((d, idx) => {
+    const share = tot > 0 ? 100 * d.amt / tot : 0;
+    const col = palette[idx % palette.length];
+    const tip = JSON.stringify([
+      ["Appliance", d.name],
+      ["Standby Cost", `GHS ${fmt(d.amt,2)}`],
+      ["Standby Energy", `${fmt(d.kwh,1)} kWh`],
+      ["Share", `${fmt(share,1)}%`],
+      ["Tip", "Click to open Appliance detail"],
+    ]);
+    return `<div class="sb-card" data-app-bar="${d.ai}" data-tip='${tip}'>
+      <div class="sb-bar" style="background:${col.stroke}"></div>
+      <div class="sb-meta">
+        <div class="sb-top">
+          <span class="sb-name">${d.name}</span>
+          <span class="sb-ghs">${fmt(d.amt,2)}</span>
+        </div>
+        <div class="sb-subrow">
+          <span class="sb-kwh">${fmt(d.kwh,1)} kWh</span>
+          <span class="sb-pct" style="background:${col.pillBg};color:${col.pillFg}">${fmt(share,1)}%</span>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+
+  const leftFoot = ranked.length === 1
+    ? "1 appliance draws standby"
+    : `${ranked.length} of 9 appliances draw standby`;
+  const rightFoot = `${fmt(billGhs > 0 ? 100*totalGhs/billGhs : 0, 1)}% of total bill`;
+
+  return `
+    <div class="sb-donut-wrap">
+      <div class="sb-ring">
+        <svg viewBox="0 0 140 140" role="img" aria-label="Standby cost donut chart totaling GHS ${fmt(totalGhs,2)}">
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#F1F5F9" stroke-width="15"/>
+          ${arcs}
+          <text x="${cx}" y="${cy-7}" text-anchor="middle" font-family="Georgia,serif" font-size="19.5" fill="#142137">${fmt(totalGhs,2)}</text>
+          <text x="${cx}" y="${cy+10}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#657188">GHS total</text>
+          <text x="${cx}" y="${cy+23}" text-anchor="middle" font-size="10" fill="#8A99AD">${fmt(totalKwh,1)} kWh</text>
+        </svg>
+      </div>
+      <div class="sb-cards">${cards}</div>
+    </div>
+    <div class="sb-foot"><span>${leftFoot}</span><span>${rightFoot}</span></div>`;
+}
+
 function htmlOverviewStates(byState){
   const items = [
     { label:"Operating", st:"Operating", amt:byState[0], c:"#1688DB" },
@@ -1057,54 +1161,78 @@ function htmlTariffMini(monthly){
 }
 
 function svgDualHourPower(hrPeak, hrMean){
-  const W=690, H=224;
-  const step = (W-62)/24;
-  const bh = (H-84)/2;
-  const up = bh + 36;
-  const dn = H - 26;
+  const W=690, H=228;
+  const xLeft = 52, yTop = 50, yBot = H - 38;
+  const plotH = yBot - yTop;
+  const step = (W - xLeft - 4) / 24;
   const ph = Math.max(...hrPeak, 0);
   const mh = Math.max(...hrMean, 0);
-  const pk = Math.max(100, Math.ceil(ph/100)*100);
-  const av = Math.max(100, Math.ceil(mh/100)*100);
-  const refLine = pk >= 1000
-    ? `<line x1="60" y1="${(up - 1000*bh/pk).toFixed(1)}" x2="${W}" y2="${(up - 1000*bh/pk).toFixed(1)}" stroke="#E7684A" stroke-dasharray="4,3" stroke-width="1.4"/>`
-    : "";
+  const av = mh <= 0 ? 100
+    : mh <= 20 ? Math.ceil(mh / 5) * 5
+    : mh <= 100 ? Math.ceil(mh / 20) * 20
+    : mh <= 500 ? Math.ceil(mh / 100) * 100
+    : Math.ceil(mh / 200) * 200;
+  const peakHr = hrMean.indexOf(mh);
+  const isHiLoad = ph >= 1000;
+  const pillBg = isHiLoad ? "#FFEBDD" : "#E9F5FF";
+  const pillFg = isHiLoad ? "#BD461C" : "#176BBB";
+  const pillDot = isHiLoad ? "#E7684A" : "#1688DB";
+
+  const dividers = [6, 12, 18].map(h => {
+    const x = xLeft + h * step;
+    return `<line x1="${x.toFixed(1)}" y1="${yTop}" x2="${x.toFixed(1)}" y2="${yBot}" stroke="#E6EEF6" stroke-dasharray="3,3" stroke-width="1"/>`;
+  }).join("");
+
+  const periods = [
+    ["Night", 3], ["Morning", 9], ["Afternoon", 15], ["Evening", 21]
+  ].map(([lbl, midH]) =>
+    `<text x="${(xLeft + midH * step).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="#8A99AD" font-size="11" font-weight="500">${lbl}</text>`
+  ).join("");
 
   const cols = Array.from({length:24}, (_,h)=>{
-    const cx = 62 + (h+.5)*step;
+    const cx = xLeft + (h + 0.5) * step;
     const pv = hrPeak[h], mv = hrMean[h];
-    const py = up - bh*(pv/pk);
-    const my = dn - bh*(mv/av);
-    const tip = JSON.stringify([["Hour",`${pad2(h)}:00–${pad2(h)}:59`],["Peak 15-min",`${fmt(pv,1)} W`],["Mean Valid",`${fmt(mv,1)} W`]]);
-    const dotCol = pv >= 1000 ? "#E7684A" : "#6DA7D9";
-    const dotR = pv >= 1000 ? 4.8 : 3.4;
-    const barCol = (mv === mh && mv > 0) ? "#1688DB" : "#84C3FB";
+    const barH = mv > 0 ? Math.max(2, plotH * (mv / av)) : 0;
+    const by = yBot - barH;
+    const isMax = (h === peakHr && mh > 0);
+    const tip = JSON.stringify([
+      ["Hour", `${pad2(h)}:00–${pad2(h)}:59`],
+      ["Typical (Mean)", `${fmt(mv,1)} W`],
+      ["Peak 15-min Burst", `${fmt(pv,1)} W`],
+    ]);
+    const barCol = isMax ? "#1688DB" : "#84C3FB";
+    const lblX = Math.min(W - 24, Math.max(xLeft + 24, cx));
+    const peakLbl = isMax
+      ? `<text x="${lblX.toFixed(1)}" y="${Math.max(yTop + 10, by - 7).toFixed(1)}" text-anchor="middle" fill="#176BBB" stroke="#FFFFFF" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke" font-size="11.5" font-weight="700">${mv >= 100 ? fmtInt(mv) : fmt(mv,1)} W</text>`
+      : "";
     return `<g data-tip='${tip}' style="cursor:pointer">
-      <line x1="${cx.toFixed(1)}" y1="${up}" x2="${cx.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#CDDEEF" stroke-width="2"/>
-      <circle cx="${cx.toFixed(1)}" cy="${py.toFixed(1)}" r="${dotR}" fill="${dotCol}"/>
-      <rect x="${(cx-step*.29).toFixed(1)}" y="${my.toFixed(1)}" width="${(step*.58).toFixed(1)}" height="${Math.max(1,bh*(mv/av)).toFixed(1)}" rx="3.5" fill="${barCol}"/>
-      <text x="${cx.toFixed(1)}" y="${H-7}" text-anchor="middle" fill="#657188" font-size="11.5">${pad2(h)}</text>
+      <rect x="${(xLeft + h * step).toFixed(1)}" y="${yTop}" width="${step.toFixed(1)}" height="${plotH}" fill="transparent"/>
+      ${barH > 0 ? `<rect x="${(cx - step * 0.31).toFixed(1)}" y="${by.toFixed(1)}" width="${(step * 0.62).toFixed(1)}" height="${barH.toFixed(1)}" rx="4" fill="${barCol}"/>` : ""}
+      ${peakLbl}
+      <text x="${cx.toFixed(1)}" y="${yBot + 15}" text-anchor="middle" fill="${isMax?'#142137':'#657188'}" font-weight="${isMax?'600':'400'}" font-size="11.5">${pad2(h)}</text>
     </g>`;
   }).join("");
 
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="max-height:230px">
-    <text x="0" y="13" fill="#202431" font-size="16" font-weight="600">Power by hour  ·  W</text>
-    ${pk>=1000 ? `<line x1="230" y1="12" x2="254" y2="12" stroke="#E7684A" stroke-dasharray="4,2" stroke-width="2"/><text x="262" y="13" dominant-baseline="middle" fill="#657188" font-size="12">High-load threshold 1,000 W</text>` : ""}
-    <text x="${W}" y="13" text-anchor="end" fill="#657188" font-size="12">Separate scales</text>
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="max-height:234px">
+    <text x="0" y="14" fill="#202431" font-size="16" font-weight="600">Typical power by hour  ·  W</text>
+    <text x="0" y="32" fill="#657188" font-size="12">Average watts each hour of the day  ·  Hover any bar for 15-min peak</text>
+    ${ph > 0 ? `<g>
+      <rect x="${W - 150}" y="2" width="150" height="24" rx="12" fill="${pillBg}"/>
+      <circle cx="${W - 137}" cy="14" r="3.5" fill="${pillDot}"/>
+      <text x="${W - 127}" y="14.5" dominant-baseline="middle" fill="${pillFg}" font-size="11.5" font-weight="600">Peak burst: ${fmtInt(ph)} W</text>
+    </g>` : ""}
 
-    <text x="0" y="${up-bh+4}" fill="#657188" font-size="11.5">${fmtInt(pk)}</text>
-    <text x="0" y="${up-bh*.5}" fill="#202431" font-size="13" font-weight="600">Peak</text>
-    <text x="0" y="${up-2}" fill="#657188" font-size="11.5">0</text>
-    <line x1="60" y1="${up-bh}" x2="${W}" y2="${up-bh}" stroke="#EBF2F9"/>
-    <line x1="60" y1="${up}" x2="${W}" y2="${up}" stroke="#EBF2F9"/>
+    <line x1="${xLeft}" y1="${yTop}" x2="${W}" y2="${yTop}" stroke="#EBF2F9"/>
+    <line x1="${xLeft}" y1="${(yTop + plotH/2).toFixed(1)}" x2="${W}" y2="${(yTop + plotH/2).toFixed(1)}" stroke="#EBF2F9"/>
+    <line x1="${xLeft}" y1="${yBot}" x2="${W}" y2="${yBot}" stroke="#DCE7F3"/>
+    ${dividers}
 
-    <text x="0" y="${dn-bh+4}" fill="#657188" font-size="11.5">${fmtInt(av)}</text>
-    <text x="0" y="${dn-bh*.5}" fill="#202431" font-size="13" font-weight="600">Mean</text>
-    <text x="0" y="${dn-2}" fill="#657188" font-size="11.5">0</text>
-    <line x1="60" y1="${dn-bh}" x2="${W}" y2="${dn-bh}" stroke="#EBF2F9"/>
-    <line x1="60" y1="${dn}" x2="${W}" y2="${dn}" stroke="#EBF2F9"/>
+    <text x="${xLeft - 8}" y="${yTop + 4}" text-anchor="end" fill="#657188" font-size="11.5">${fmtInt(av)}</text>
+    <text x="${xLeft - 8}" y="${(yTop + plotH/2 + 4).toFixed(1)}" text-anchor="end" fill="#657188" font-size="11.5">${fmtInt(av/2)}</text>
+    <text x="${xLeft - 8}" y="${yBot + 3}" text-anchor="end" fill="#657188" font-size="11.5">0</text>
 
-    ${refLine}${cols}
+    ${cols}
+    ${periods}
   </svg>`;
 }
 
@@ -1501,10 +1629,7 @@ function renderDiagnostics(){
       <section class="card">
         <div class="card-title">Standby cost by appliance · GHS</div>
         <div style="font-size:12px;color:#56677D;margin-top:3px">${sbLead}</div>
-        ${htmlApplianceRank(ov.sbRanked, true, null)}
-        <div class="sb-note">
-          <strong>${fmt(ov.standbyKwh,1)} kWh</strong> total standby draw (${fmt(ov.billGhs?100*ov.standbyGhs/ov.billGhs:0,1)}% of bill). Fridge compressor idle (GHS ${fmt(ov.byState[2],2)}) is tracked separately.
-        </div>
+        ${htmlStandbyDonut(ov.sbRanked, ov.standbyGhs, ov.standbyKwh, ov.billGhs)}
       </section>
       <section class="card">
         <div class="card-title">
@@ -1576,7 +1701,7 @@ function renderDetail(){
 
   const hrLabel = activeHr === null ? "All hours" : `${pad2(activeHr)}:00–${pad2(activeHr)}:59`;
   const focusNote = activeHr === null
-    ? "Compare peak and mean power across 24 hours on separate scales."
+    ? "Typical hourly power across the day. Hover any bar to see its 15-minute peak."
     : "Latest 6 dates at this hour (15-min intervals). Switch to All hours for the full profile.";
 
   let mainChartHtml = "";
@@ -1773,7 +1898,7 @@ function renderGuide(){
         <ul class="guide-list">
           <li>The Overview monthly trend switches between Bill (GHS), Energy (kWh), and Peak 15-min Demand (kW).</li>
           <li>GH03 May usage fell 37.41 kWh vs. April, yet the May 3 PURC hike produced a +GHS 15.23 net bill increase.</li>
-          <li>Equipment profiles plot Peak and Mean watts on separate scales so low-watt loads (Fan, LED, TV) stay legible.</li>
+          <li>Equipment profiles show typical hourly power (W) with the busiest hour highlighted and 15-min peak bursts in tooltips.</li>
         </ul>
       </section>
 
